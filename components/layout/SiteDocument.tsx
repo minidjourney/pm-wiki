@@ -59,7 +59,7 @@ export const siteMetadata: Metadata = {
   verification: {
     google: "OMiYAuXHSu_D00cqwCqpxUGrS6UCgfhnA_B7z9MU95A",
     other: {
-      "naver-site-verification": ["157fb14cd8ec9a9a55cd63e06182cf172969eabc"],
+      "naver-site-verification": ["157fb14cd8ec9a9a55cd63e06182cf172969eabc", "7de0a98e0c939113a690db67b8075814a6c8f6be"],
     },
   },
 };
