@@ -94,6 +94,12 @@ export function SiteDocument({
 }>) {
   return (
     <html lang={lang}>
+      <head>
+        {/* RSS discovery link (Naver Search Advisor RSS submission). It stays in the layout, not in
+            metadata alternates.types: a page's own alternates (canonical/languages) replace the whole
+            alternates object, which would drop a types entry set here. */}
+        <link rel="alternate" type="application/rss+xml" title="퍼모위키" href={`${SITE_URL}/rss.xml`} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
