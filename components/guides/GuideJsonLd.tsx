@@ -95,10 +95,13 @@ export function GuideJsonLd({ guide, locale, faqs, dateModified }: Props) {
     "@graph": graph,
   };
 
+  // "<" written as \u003c, as in components/models/JsonLd.tsx (still valid JSON).
+  const json = JSON.stringify(payload).replace(/</g, "\\u003c");
+
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(payload) }}
+      dangerouslySetInnerHTML={{ __html: json }}
     />
   );
 }

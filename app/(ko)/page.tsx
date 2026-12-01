@@ -8,6 +8,7 @@ import type { PmModel, RankingSignalScores } from "@/types/database";
 import { SITE_URL } from "@/lib/site";
 import { hreflangLanguages } from "@/lib/locale";
 import { buildHomePayload } from "@/lib/home-payload";
+import { ModelIndexNav } from "@/components/models/ModelIndexNav";
 
 export const metadata: Metadata = {
   title: "퍼스널 모빌리티 중고 시세·스펙 비교",
@@ -126,6 +127,8 @@ export default async function Home() {
           />
         ) : null}
       </section>
+
+      <ModelIndexNav locale="ko" className="mx-auto max-w-6xl px-4 pt-6" />
 
       <section className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
         {error ? (

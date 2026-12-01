@@ -8,6 +8,7 @@ import type { PmModel, RankingSignalScores } from "@/types/database";
 import { SITE_URL } from "@/lib/site";
 import { hreflangLanguages } from "@/lib/locale";
 import { buildHomePayload } from "@/lib/home-payload";
+import { ModelIndexNav } from "@/components/models/ModelIndexNav";
 
 export const metadata: Metadata = {
   // Same-segment page ignores `app/en/layout.tsx` title.template and would
@@ -138,6 +139,8 @@ export default async function EnglishHome() {
           />
         ) : null}
       </section>
+
+      <ModelIndexNav locale="en" className="mx-auto max-w-6xl px-4 pt-6" />
 
       <section className="mx-auto max-w-6xl px-4 py-12">
         {error ? (

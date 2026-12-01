@@ -6,7 +6,8 @@ import { UsedMarketSearch } from "@/components/models/UsedMarketSearch";
 import { JsonLd } from "@/components/models/JsonLd";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { SITE_URL } from "@/lib/site";
-import { CATEGORY_LABELS, displayManufacturer, shouldShowSubModel } from "@/lib/locale";
+import { displayManufacturer, shouldShowSubModel } from "@/lib/locale";
+import { categoryCrumb } from "@/lib/model-breadcrumb";
 import type { FaqItem } from "@/lib/seo";
 import { EnModelSections } from "./EnModelSections";
 import { SimilarModelsRail } from "@/components/models/SimilarModelsRail";
@@ -50,6 +51,7 @@ export function EnModelView({
   specCards,
   similarModels,
 }: EnModelViewProps) {
+  const crumb = categoryCrumb(model.category, "en");
   return (
     <>
       <JsonLd
@@ -79,7 +81,7 @@ export function EnModelView({
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              {CATEGORY_LABELS.en[model.category] || model.category}
+              {crumb?.label ?? model.category}
             </span>
             {model.is_discontinued && (
               <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{t.discontinued}</span>
@@ -91,6 +93,16 @@ export function EnModelView({
                 <a href={`${SITE_URL}/en`} className="hover:text-foreground">Home</a>
               </li>
               <li aria-hidden="true">/</li>
+              {crumb && (
+                <>
+                  <li>
+                    <a href={crumb.path} className="hover:text-foreground">
+                      {crumb.label}
+                    </a>
+                  </li>
+                  <li aria-hidden="true">/</li>
+                </>
+              )}
               <li className="text-foreground">{displayName}</li>
             </ol>
           </nav>

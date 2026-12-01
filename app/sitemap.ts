@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { listGuides } from "@/lib/guides";
 import { SITE_URL } from "@/lib/site";
 import { listPublishedModels, modelSitemapEntries } from "@/lib/published-models";
+import { MODEL_CATEGORIES } from "@/lib/model-index";
 
 // Rebuild hourly so newly published models appear without a redeploy. If a
 // rebuild throws, Next keeps serving the last successful sitemap.
@@ -60,6 +61,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
+    // Model index pages: every published model is linked from these.
+    {
+      url: `${baseUrl}/models`,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/en/models`,
+      changeFrequency: "daily",
+      priority: 0.85,
+    },
+    ...MODEL_CATEGORIES.flatMap((category) => [
+      {
+        url: `${baseUrl}/categories/${category}`,
+        changeFrequency: "daily" as const,
+        priority: 0.85,
+      },
+      {
+        url: `${baseUrl}/en/categories/${category}`,
+        changeFrequency: "daily" as const,
+        priority: 0.8,
+      },
+    ]),
     {
       url: `${baseUrl}/privacy`,
       changeFrequency: "yearly",

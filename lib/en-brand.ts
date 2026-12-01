@@ -74,6 +74,9 @@ function brandTokens(value: string): string[] {
 
 /** KO manufacturer → Latin EN display name. */
 export const MANUFACTURER_EN_ALIASES: Record<string, string> = {
+  // 2026-12: spelled as in these brands' own rows (model_name_en "Alton …", "EZVATION …"; slugs alton-…, ezvation-…).
+  "알톤": "Alton",
+  "이지베이션": "EZVATION",
   "세그웨이 나인봇": "Segway Ninebot",
   "세그웨이": "Segway",
   "나인봇": "Ninebot",
@@ -168,7 +171,7 @@ const MANUFACTURER_TOKEN_EN: Record<string, string> = {
 
 function latinizeManufacturerTokens(mfr: string): string {
   return brandTokens(mfr)
-    .map((tok) => MANUFACTURER_TOKEN_EN[tok] ?? tok)
+    .map((tok) => (Object.prototype.hasOwnProperty.call(MANUFACTURER_TOKEN_EN, tok) ? MANUFACTURER_TOKEN_EN[tok] : tok))
     .join(" ");
 }
 
@@ -181,7 +184,8 @@ export function displayManufacturer(
   if (!raw) return "";
   if (locale !== "en") return raw;
 
-  const exact = MANUFACTURER_EN_ALIASES[raw];
+  // Own keys only: a value such as "constructor" must not hit Object.prototype.
+  const exact = Object.prototype.hasOwnProperty.call(MANUFACTURER_EN_ALIASES, raw) ? MANUFACTURER_EN_ALIASES[raw] : undefined;
   if (exact) return exact;
 
   const stripped = stripHangulParenthetical(raw);

@@ -181,7 +181,10 @@ const BRAND_TOKEN_ALIASES: Record<string, string[]> = {
 
 function brandTokenKeys(token: string): string[] {
   const raw = token.toLowerCase();
-  return BRAND_TOKEN_ALIASES[raw] ?? BRAND_TOKEN_ALIASES[token] ?? [raw];
+  // Own keys only: a token such as "constructor" must not hit Object.prototype.
+  const own = (key: string) =>
+    Object.prototype.hasOwnProperty.call(BRAND_TOKEN_ALIASES, key) ? BRAND_TOKEN_ALIASES[key] : undefined;
+  return own(raw) ?? own(token) ?? [raw];
 }
 
 function brandTokensOverlap(

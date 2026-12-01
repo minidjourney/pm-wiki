@@ -49,6 +49,7 @@ import {
 } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 import { brandedModelTitle, displayModelName, hreflangLanguages, shouldShowSubModel } from "@/lib/locale";
+import { categoryCrumb } from "@/lib/model-breadcrumb";
 import { decodeSlugParam, modelPath } from "@/lib/locale-routing";
 
 export const revalidate = 3600;
@@ -59,13 +60,6 @@ const getSupabase = () => createStaticClient(
 );
 
 type Props = { params: Promise<{ slug: string }> };
-
-const CATEGORY_LABEL: Record<string, string> = {
-  kickboard: "전동킥보드",
-  ebike: "전기자전거",
-  scooter: "스쿠터",
-  unicycle: "전동 외발휠",
-};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug: rawSlug } = await params;
@@ -163,6 +157,7 @@ export default async function ModelPage({ params }: Props) {
   const faqs = buildModelFaqs(model);
   const answerCapsule = buildAnswerCapsule(model);
   const displayName = displayModelName(model, "ko");
+  const crumb = categoryCrumb(model.category, "ko");
 
   const defects = (Array.isArray(model.chronic_defects) ? model.chronic_defects : []) as any[];
   const checklist = (Array.isArray(model.used_checklist) ? model.used_checklist : []) as any[];
@@ -200,7 +195,7 @@ export default async function ModelPage({ params }: Props) {
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              {CATEGORY_LABEL[model.category] || model.category}
+              {crumb?.label ?? model.category}
             </span>
             {model.is_discontinued && (
               <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">단종</span>
@@ -212,6 +207,16 @@ export default async function ModelPage({ params }: Props) {
                 <a href={SITE_URL} className="hover:text-foreground">홈</a>
               </li>
               <li aria-hidden="true">/</li>
+              {crumb && (
+                <>
+                  <li>
+                    <a href={crumb.path} className="hover:text-foreground">
+                      {crumb.label}
+                    </a>
+                  </li>
+                  <li aria-hidden="true">/</li>
+                </>
+              )}
               <li className="text-foreground">{displayName}</li>
             </ol>
           </nav>

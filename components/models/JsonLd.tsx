@@ -1,6 +1,8 @@
 import { SITE_URL } from "@/lib/site";
 import { absoluteUrl, type FaqItem } from "@/lib/seo";
 import { modelPath } from "@/lib/locale-routing";
+import { categoryCrumb } from "@/lib/model-breadcrumb";
+import { displayManufacturer } from "@/lib/locale";
 
 function additionalProperties(model: any) {
   const props: { "@type": "PropertyValue"; name: string; value: string }[] = [];
@@ -44,6 +46,15 @@ export function JsonLd({
   const websiteId = `${SITE_URL}/#website`;
   const webpageId = `${pageUrl}#webpage`;
   const productId = `${pageUrl}#product`;
+  // EN names the brand the EN page shows (Latin, e.g. "알톤" → "Alton"); KO keeps the stored name.
+  const mfr = isEn ? displayManufacturer(model.manufacturer, "en") || String(model.manufacturer ?? "") : model.manufacturer;
+  // Same levels as the visible breadcrumb: home → category page → this model.
+  const crumb = categoryCrumb(model.category, isEn ? "en" : "ko");
+  const crumbs: Array<{ name: string; item: string }> = [
+    { name: isEn ? "Home" : "홈", item: homeUrl },
+    ...(crumb ? [{ name: crumb.label, item: absoluteUrl(crumb.path) }] : []),
+    { name: model.model_name, item: pageUrl },
+  ];
 
   const usedMin = isEn ? model.used_price_min_usd : model.used_price_min;
   const usedMax = isEn ? model.used_price_max_usd : model.used_price_max;
@@ -76,33 +87,25 @@ export function JsonLd({
       "@id": webpageId,
       url: pageUrl,
       name: isEn
-        ? `${model.manufacturer} ${model.model_name} used price & specs`
-        : `${model.manufacturer} ${model.model_name} 중고 시세·스펙`,
+        ? `${mfr} ${model.model_name} used price & specs`
+        : `${mfr} ${model.model_name} 중고 시세·스펙`,
       isPartOf: { "@id": websiteId },
       about: { "@id": productId },
       inLanguage: isEn ? "en-US" : "ko-KR",
     },
     {
       "@type": "BreadcrumbList",
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: isEn ? "Home" : "홈",
-          item: homeUrl,
-        },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: model.model_name,
-          item: pageUrl,
-        },
-      ],
+      itemListElement: crumbs.map((crumb, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: crumb.name,
+        item: crumb.item,
+      })),
     },
     {
       "@type": "Product",
       "@id": productId,
-      name: `${model.manufacturer} ${model.model_name}`,
+      name: `${mfr} ${model.model_name}`,
       image: model.image_url ? [model.image_url] : undefined,
       description:
         model.one_line_summary ||
@@ -112,7 +115,7 @@ export function JsonLd({
       sku: model.slug,
       brand: {
         "@type": "Brand",
-        name: model.manufacturer,
+        name: mfr,
       },
       category: model.category,
       additionalProperty: additionalProperties(model),
@@ -158,10 +161,13 @@ export function JsonLd({
     "@graph": graph,
   };
 
+  // "<" written as \u003c: text from the database can never close the <script> below (still valid JSON).
+  const json = JSON.stringify(payload).replace(/</g, "\\u003c");
+
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(payload) }}
+      dangerouslySetInnerHTML={{ __html: json }}
     />
   );
 }
