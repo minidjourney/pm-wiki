@@ -47,6 +47,7 @@ export function SiteFooter() {
           © {year} {t.siteName}. {t.footerTagline}
         </p>
         <nav className="flex flex-wrap gap-x-4 gap-y-1">
+          {locale !== "ja" && <Link href={`${indexPrefix}/about`} prefetch={false} className="inline-flex min-h-11 items-center hover:text-foreground">{locale === "en" ? "About & data" : "소개·시세 기준"}</Link>}
           <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-foreground">
             {t.privacy}
           </Link>

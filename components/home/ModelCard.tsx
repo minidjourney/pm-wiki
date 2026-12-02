@@ -10,13 +10,14 @@ import {
   displayManufacturer,
   displayModelNameWithoutBrand,
   getLocaleFromPath,
-  localePath,
   shouldShowSubModel,
 } from "@/lib/locale";
 import { Badge } from "@/components/ui/badge";
 import { calculateValueScore } from "@/lib/pm-score";
 import { useCompareStore, MAX_COMPARE_COUNT } from "@/store/useCompareStore";
 import { uiCopy } from "@/lib/ui-copy";
+import { validPriceBand, formatUsd as displayUsd } from "@/lib/seo";
+import { modelPath } from "@/lib/locale-routing";
 
 function formatPriceKrw(value: number | null) {
   if (value == null || value === 0) return "가격 정보 없음";
@@ -32,19 +33,18 @@ function formatUsd(n: number) {
 function enPriceBlock(model: ModelCardData): { label: string; value: string } {
   const min = model.used_price_min_usd;
   const max = model.used_price_max_usd;
-  const hasUsed =
-    min != null && max != null && Number(min) > 0 && Number(max) > 0;
+  const hasUsed = validPriceBand(min, max) !== null;
   if (hasUsed) {
     return {
-      label: "Used fair price",
+      label: "Used-price estimate",
       value: `${formatUsd(Number(min))}–${formatUsd(Number(max))}`,
     };
   }
   const orig = model.original_price_usd;
-  if (orig != null && Number(orig) > 0) {
+  if (orig != null && displayUsd(orig) !== null) {
     return { label: "MSRP", value: formatUsd(Number(orig)) };
   }
-  return { label: "Price", value: "Price TBD" };
+  return { label: "Price", value: "USD price unavailable" };
 }
 
 interface ModelCardProps {
@@ -67,9 +67,9 @@ export function ModelCard({ model, rank }: ModelCardProps) {
   const categoryLabel =
     (CATEGORY_LABELS[locale] ?? CATEGORY_LABELS.ko)[model.category] ??
     model.category;
-  const modelHref = localePath(`/models/${model.slug}`, locale);
+  const modelHref = modelPath(model.slug, locale === "en" ? "en" : "ko");
   const hasPrice = model.original_price != null && model.original_price > 0;
-  const hasRange = model.range_real_80kg != null && model.range_real_80kg > 0;
+  const hasRange = model.range_official != null && model.range_official > 0;
   const hasWeight = model.weight != null && model.weight > 0;
   const hasPowerOrSpeed =
     (model.motor_power_peak != null && model.motor_power_peak > 0) ||
@@ -104,7 +104,7 @@ export function ModelCard({ model, rank }: ModelCardProps) {
       {/* 카드 링크 (비교 버튼과 중첩되지 않도록 별도 레이어) */}
       <Link
         href={modelHref}
-        prefetch={true}
+        prefetch={false}
         className="absolute inset-0 z-0 rounded-xl"
         aria-label={isEn ? `${manufacturerLabel} ${displayName} details` : `${manufacturerLabel} ${displayName} 상세 보기`}
       />
@@ -172,11 +172,11 @@ export function ModelCard({ model, rank }: ModelCardProps) {
         </h3>
       </div>
 
-      {/* 가격부: EN = researched USD (or Price TBD); KO = KRW 신품가 */}
+      {/* 가격부: EN = researched USD (or USD price unavailable); KO = KRW 신품가 */}
       {isEn ? (
         (() => {
           const en = enPriceBlock(model);
-          const isTbd = en.value === "Price TBD";
+          const isTbd = en.value === "USD price unavailable";
           return (
             <div
               className={
@@ -216,7 +216,7 @@ export function ModelCard({ model, rank }: ModelCardProps) {
         {hasRange && (
           <div className="flex items-center gap-1.5">
             <Gauge className="size-3.5 shrink-0" />
-            <span className="font-medium">{model.range_real_80kg}km</span>
+            <span className="font-medium">{isEn ? "Official " : "공식 "}{model.range_official}km</span>
           </div>
         )}
         {hasWeight && (

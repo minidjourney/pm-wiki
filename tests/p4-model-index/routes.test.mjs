@@ -236,16 +236,15 @@ test("EN JSON-LD names the brand the EN page shows; KO keeps the stored name", (
   const src = code("components/models/JsonLd.tsx");
   assert.match(src, /const mfr = isEn \? displayManufacturer\(model\.manufacturer, "en"\) \|\| String\(model\.manufacturer \?\? ""\) : model\.manufacturer;/);
   assert.equal(count(src, /model\.manufacturer/g), 3, "only inside the mfr definition");
-  assert.match(src, /const modelTitle = brandedModelTitle\(model, isEn \? "en" : "ko"\);/);
-  assert.match(src, /\? `\$\{modelTitle\} used price & specs`/);
-  assert.match(src, /: `\$\{modelTitle\} 중고 시세·스펙`/);
+  assert.match(src, /const modelTitle = modelVariantTitle\(model, isEn \? "en" : "ko"\);/);
+  assert.match(src, /name: modelSearchTitle\(model, isEn \? "en" : "ko"\)/);
   assert.match(src, /"@type": "Product",\s*"@id": productId,\s*name: modelTitle,/);
   assert.doesNotMatch(src, /`\$\{mfr\} \$\{model\.model_name\}/, "brand must not be glued in front of a name that may already carry it");
   assert.match(src, /"@type": "Brand",\s*name: mfr,/);
 });
 
 test("EN model page title and brand line use the EN brand rules", () => {
-  assert.match(code("app/en/models/[slug]/page.tsx"), /const title = `\$\{brandedModelTitle\(modelForMeta, "en"\)\} used price, specs & issues`;/);
+  assert.match(code("app/en/models/[slug]/page.tsx"), /const title = modelSearchTitle\(modelForMeta, "en"\);/);
   assert.match(code("app/en/models/[slug]/EnModelView.tsx"), /<p className="text-sm font-medium text-muted-foreground">\{displayManufacturer\(model\.manufacturer, "en"\)\}<\/p>/);
 });
 

@@ -1,8 +1,9 @@
 import { SITE_URL } from "@/lib/site";
-import { absoluteUrl, type FaqItem } from "@/lib/seo";
+import { absoluteUrl, modelSearchTitle, modelVariantTitle, type FaqItem } from "@/lib/seo";
+import { modelModified } from "@/lib/model-date";
 import { modelPath } from "@/lib/locale-routing";
 import { categoryCrumb } from "@/lib/model-breadcrumb";
-import { brandedModelTitle, displayManufacturer } from "@/lib/locale";
+import { displayManufacturer } from "@/lib/locale";
 
 function additionalProperties(model: any) {
   const props: { "@type": "PropertyValue"; name: string; value: string }[] = [];
@@ -47,7 +48,7 @@ export function JsonLd({
   // EN names the brand the EN page shows (Latin, e.g. "알톤" → "Alton"); KO keeps the stored name.
   const mfr = isEn ? displayManufacturer(model.manufacturer, "en") || String(model.manufacturer ?? "") : model.manufacturer;
   // Same brand-once name as the page title (e.g. "킹송" + "킹송 S16 Pro …" → "킹송 S16 Pro …", not "킹송 킹송 …").
-  const modelTitle = brandedModelTitle(model, isEn ? "en" : "ko");
+  const modelTitle = modelVariantTitle(model, isEn ? "en" : "ko");
   // Same levels as the visible breadcrumb: home → category page → this model.
   const crumb = categoryCrumb(model.category, isEn ? "en" : "ko");
   const crumbs: Array<{ name: string; item: string }> = [
@@ -63,9 +64,8 @@ export function JsonLd({
       "@type": "WebPage",
       "@id": webpageId,
       url: pageUrl,
-      name: isEn
-        ? `${modelTitle} used price & specs`
-        : `${modelTitle} 중고 시세·스펙`,
+      name: modelSearchTitle(model, isEn ? "en" : "ko"),
+      dateModified: modelModified(model.updated_at),
       isPartOf: { "@id": websiteId },
       about: { "@id": productId },
       inLanguage: isEn ? "en-US" : "ko-KR",
@@ -84,11 +84,7 @@ export function JsonLd({
       "@id": productId,
       name: modelTitle,
       image: model.image_url ? [model.image_url] : undefined,
-      description:
-        model.one_line_summary ||
-        (isEn
-          ? `${model.model_name} specs and used fair price`
-          : `${model.model_name} 상세 스펙 및 중고 시세`),
+      description: modelSearchTitle(model, isEn ? "en" : "ko"),
       sku: model.slug,
       brand: {
         "@type": "Brand",

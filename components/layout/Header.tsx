@@ -82,7 +82,7 @@ export function Header() {
 
             {compareCount >= 2 ? (
               <Link
-                href="/compare"
+                href={locale === "en" ? "/en/compare" : "/compare"}
                 className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-slate-100 hover:text-foreground dark:hover:bg-slate-800"
                 aria-label={t.compareTitle}
               >

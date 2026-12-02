@@ -15,6 +15,7 @@
  * tested with plain `node --test`.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { modelModified } from "@/lib/model-date";
 
 export type PublishedModelRow = {
   id: string;
@@ -138,9 +139,7 @@ export async function listPublishedModels(
 
 /** Valid ISO date string for sitemap `lastModified`, else undefined. */
 export function sitemapLastModified(value: string | null): string | undefined {
-  if (!value) return undefined;
-  const time = Date.parse(value);
-  return Number.isFinite(time) ? new Date(time).toISOString() : undefined;
+  return modelModified(value);
 }
 
 /** Korean + English sitemap entries for each published model. */

@@ -39,9 +39,18 @@ function formatUsd(n: number): string {
   return `$${Math.round(n).toLocaleString("en-US")}`;
 }
 
+import { validPriceBand, positiveNumber, formatUsd as displayUsd, formatKrw } from "@/lib/seo";
+
+// Text is rendered in the initial HTML as well as the interactive chart.
+function PriceSummary({items}:{items:ChartDataItem[]}) {
+  return <dl className="mb-3 space-y-2 rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-900">
+    {items.map(item=><div key={item.category} className="flex flex-wrap justify-between gap-x-3 gap-y-1"><dt className="text-muted-foreground">{item.category}</dt><dd className="font-semibold tabular-nums">{item.label}</dd></div>)}
+  </dl>;
+}
+
 interface PriceChartProps {
   /** KO MSRP (KRW). Ignored on EN when USD fields are used. */
-  originalPrice: number;
+  originalPrice: number | null;
   usedPriceMin: number | null;
   usedPriceMax: number | null;
   locale?: "ko" | "en";
@@ -63,38 +72,34 @@ export function PriceChart({
   const isEn = locale === "en";
 
   if (isEn) {
-    const hasUsedUsd =
-      usedPriceMinUsd != null &&
-      usedPriceMaxUsd != null &&
-      usedPriceMinUsd > 0 &&
-      usedPriceMaxUsd > 0;
-    const hasOrigUsd = originalPriceUsd != null && originalPriceUsd > 0;
+    const band = validPriceBand(usedPriceMinUsd, usedPriceMaxUsd);
+    const orig = displayUsd(originalPriceUsd) ? positiveNumber(originalPriceUsd) : null;
 
-    if (!hasUsedUsd && !hasOrigUsd) {
+    if (!band && orig === null) {
       return (
         <div className="flex h-[240px] w-full items-center justify-center rounded-xl bg-slate-50 text-sm font-medium text-muted-foreground dark:bg-slate-900/40">
-          Price TBD
+          USD price data not available
         </div>
       );
     }
 
     const chartData: ChartDataItem[] = [
-      ...(hasOrigUsd
+      ...(orig !== null
         ? [
             {
               category: "MSRP",
-              price: originalPriceUsd!,
-              label: formatUsd(originalPriceUsd!),
+              price: orig,
+              label: formatUsd(orig),
               fill: "#f97316",
             },
           ]
         : []),
-      ...(hasUsedUsd
+      ...(band
         ? [
             {
-              category: "Used fair price",
-              price: usedPriceMaxUsd!,
-              label: `${formatUsd(usedPriceMinUsd!)}–${formatUsd(usedPriceMaxUsd!)}`,
+              category: "Used-price estimate",
+              price: band[1],
+              label: `${formatUsd(band[0])}–${formatUsd(band[1])}`,
               fill: "#0f766e",
             },
           ]
@@ -104,7 +109,9 @@ export function PriceChart({
     const maxPrice = Math.max(...chartData.map((d) => d.price), 1);
 
     return (
-      <div className="h-[240px] w-full">
+      <div>
+        <PriceSummary items={chartData} />
+        <div className="h-[240px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
@@ -129,43 +136,25 @@ export function PriceChart({
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        </div>
       </div>
     );
   }
 
-  // KO — KRW only (unchanged)
-  const hasUsed =
-    usedPriceMin != null &&
-    usedPriceMax != null &&
-    usedPriceMin > 0 &&
-    usedPriceMax > 0;
-
+  // KO — only real positive numbers, never a zero placeholder.
+  const band = validPriceBand(usedPriceMin, usedPriceMax);
+  const orig = formatKrw(originalPrice) ? positiveNumber(originalPrice) : null;
+  if (orig === null && !band) return <p className="py-8 text-center text-sm text-muted-foreground">시세 정보 미확인</p>;
   const chartData: ChartDataItem[] = [
-    {
-      category: "신품가",
-      price: originalPrice,
-      label: `${(originalPrice / 10000).toFixed(0)}만 원`,
-      fill: "#f97316",
-    },
-    ...(hasUsed
-      ? [
-          {
-            category: "중고 적정가",
-            price: usedPriceMax,
-            label: `${(usedPriceMin! / 10000).toFixed(0)}만 ~ ${(usedPriceMax / 10000).toFixed(0)}만 원`,
-            fill: "#0f766e",
-          },
-        ]
-      : []),
+    ...(orig !== null ? [{category:"신품가",price:orig,label:formatKrw(orig)!,fill:"#f97316"}] : []),
+    ...(band ? [{category:"중고 시세 참고 범위",price:band[1],label:`${formatKrw(band[0])}~${formatKrw(band[1])}`,fill:"#0f766e"}] : []),
   ];
-
-  const maxPrice = Math.max(
-    originalPrice,
-    ...chartData.map((d) => d.price)
-  );
+  const maxPrice = Math.max(1, ...chartData.map(d=>d.price));
 
   return (
-    <div className="h-[240px] w-full">
+    <div>
+      <PriceSummary items={chartData} />
+      <div className="h-[240px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
@@ -190,6 +179,7 @@ export function PriceChart({
           </Bar>
         </BarChart>
       </ResponsiveContainer>
+      </div>
     </div>
   );
 }

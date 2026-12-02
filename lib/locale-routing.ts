@@ -11,6 +11,8 @@ export type RoutingLocale = "ko" | "en";
  */
 export function hasEnglishRoute(koPath: string): boolean {
   return (
+    koPath === "/about" ||
+    koPath === "/compare" ||
     koPath === "/models" ||
     koPath.startsWith("/models/") ||
     koPath.startsWith("/categories/") ||

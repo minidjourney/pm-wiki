@@ -130,7 +130,7 @@ export function displayModelName(
     const fromKo = latinTokensFromMixed(model.model_name);
     if (fromKo) return fromKo;
   }
-  return model.model_name;
+  return (typeof model.model_name === "string" && model.model_name.trim()) || (typeof model.model_name_en === "string" && model.model_name_en.trim()) || (model.slug ? displayNameFromSlug(model.slug) : (locale === "en" ? "Model information" : "모델 정보"));
 }
 
 type NamedModel = {

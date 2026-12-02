@@ -66,16 +66,13 @@ test("모델 질의는 RSS_MODEL_SELECT 를 쓰고, 사진·본문·장단점 �
   assert.match(route(), /\.select\(RSS_MODEL_SELECT\)/);
   const sel = stripComments(read("lib/rss-items.ts")).match(/RSS_MODEL_SELECT =\s*"([^"]*)"/);
   assert.ok(sel, "RSS_MODEL_SELECT 문자열을 찾아야 한다");
-  assert.doesNotMatch(sel[1], /image_url|content|chronic_defects|used_checklist|pros|cons|safety_rules|affiliate/);
+  assert.doesNotMatch(sel[1], /image_url|content|used_checklist|pros|cons|safety_rules|affiliate/);
 });
 
-test("제목 규칙 드리프트 감지: 모델 페이지의 <title> 식과 피드 접미사가 같다", () => {
-  const page = read("app/(ko)/models/[slug]/page.tsx");
-  assert.ok(
-    page.includes('const title = `${brandedModelTitle(data, "ko")} 중고가·스펙·고질병`;'),
-    "모델 페이지 제목 식이 바뀌었다 — lib/rss-items.ts 의 MODEL_TITLE_SUFFIX 를 함께 고쳐야 한다"
-  );
-  assert.match(stripComments(read("lib/rss-items.ts")), /MODEL_TITLE_SUFFIX = " 중고가·스펙·고질병";/);
+test("model title is shared by model metadata and RSS, including defect availability", () => {
+  assert.match(read("app/(ko)/models/[slug]/page.tsx"), /const title = modelSearchTitle\(data, "ko"\)/);
+  assert.match(read("lib/rss-items.ts"), /const title = modelSearchTitle\(row, "ko"\)/);
+  assert.match(read("lib/rss-items.ts"), /RSS_MODEL_SELECT =\s*"[^"]*chronic_defects/);
 });
 
 test("설명 규칙 드리프트 감지: 블로그 페이지 메타 설명은 여전히 글 제목이다", () => {

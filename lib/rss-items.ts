@@ -3,26 +3,22 @@
  *
  * Titles, descriptions and links come from the same functions the pages use,
  * so the feed does not invent new rules:
- * - Model: title = brandedModelTitle(ko) + MODEL_TITLE_SUFFIX (the same string the
- *   model page passes to metadata), description = buildModelDescription,
+ * - Model: title = modelSearchTitle (the same function as page metadata), description = buildModelDescription,
  *   link = absoluteUrl(modelPath(slug, "ko")), date = updated_at (else created_at).
  * - Blog: title = post title, description = post title (the blog page's meta
  *   description rule), link = absoluteUrl(/blog/<encoded slug>), date = created_at.
  */
 import { SITE_URL } from "@/lib/site";
 import { brandedModelTitle } from "@/lib/locale";
-import { absoluteUrl, buildModelDescription } from "@/lib/seo";
+import { absoluteUrl, buildModelDescription, modelSearchTitle } from "@/lib/seo";
 import { modelPath } from "@/lib/locale-routing";
 import { buildRssXml, escapeXml, type RssChannel, type RssItem } from "@/lib/rss-xml";
 
 /** Only the model columns the feed needs (no body or photo columns: keeps the read small). */
 export const RSS_MODEL_SELECT =
-  "slug,model_name,manufacturer,one_line_summary,used_price_min,used_price_max,range_official,weight,max_speed,motor_power_rated,motor_power_peak,battery_wh,nominal_voltage,battery_capacity,tire_size,created_at,updated_at";
+  "slug,model_name,model_name_en,sub_model,manufacturer,one_line_summary,used_price_min,used_price_max,range_official,weight,max_speed,motor_power_rated,motor_power_peak,battery_wh,nominal_voltage,battery_capacity,tire_size,release_year,chronic_defects,created_at,updated_at";
 
 export const RSS_BLOG_SELECT = "slug,title,created_at";
-
-/** Suffix the model page appends to its title (see app/(ko)/models/[slug]/page.tsx). */
-export const MODEL_TITLE_SUFFIX = " 중고가·스펙·고질병";
 
 export const RSS_CHANNEL: RssChannel = {
   title: "퍼모위키",
@@ -36,6 +32,8 @@ export const RSS_CHANNEL: RssChannel = {
 export type RssModelRow = {
   slug: string;
   model_name: string;
+  model_name_en?: string | null;
+  sub_model?: string | null;
   manufacturer?: string | null;
   one_line_summary?: string | null;
   used_price_min?: number | null;
@@ -49,6 +47,8 @@ export type RssModelRow = {
   nominal_voltage?: number | null;
   battery_capacity?: number | null;
   tire_size?: number | null;
+  release_year?: number | null;
+  chronic_defects?: unknown;
   created_at?: string | null;
   updated_at?: string | null;
 };
@@ -139,7 +139,7 @@ export function modelRssContentHtml(row: RssModelRow, title: string, link: strin
 }
 
 export function modelRssItem(row: RssModelRow): RssItem {
-  const title = `${brandedModelTitle(row, "ko")}${MODEL_TITLE_SUFFIX}`;
+  const title = modelSearchTitle(row, "ko");
   const link = absoluteUrl(modelPath(row.slug, "ko"));
   return {
     title,

@@ -28,13 +28,13 @@ const MODEL = {
 };
 const POST = { slug: "첫 글 슬러그", title: "첫 글", created_at: "2026-02-21T08:25:49.520562+00:00" };
 
-test("모델 제목은 모델 페이지 제목 규칙(brandedModelTitle + 중고가·스펙·고질병)과 같다", async () => {
-  const { modelRssItem, MODEL_TITLE_SUFFIX } = await items();
-  const { brandedModelTitle } = await locale();
-  const it = modelRssItem(MODEL);
-  assert.equal(MODEL_TITLE_SUFFIX, " 중고가·스펙·고질병");
-  assert.equal(it.title, "세그웨이 나인봇 맥스 G2 중고가·스펙·고질병");
-  assert.equal(it.title, `${brandedModelTitle(MODEL, "ko")} 중고가·스펙·고질병`);
+test("RSS title matches model metadata, and never promises missing defects", async () => {
+  const { modelRssItem } = await items();
+  const { modelSearchTitle } = await seo();
+  assert.equal(modelRssItem(MODEL).title, "세그웨이 나인봇 맥스 G2 중고가·스펙");
+  assert.equal(modelRssItem(MODEL).title, modelSearchTitle(MODEL, "ko"));
+  const withDefect = {...MODEL,chronic_defects:[{issue:"브레이크 소음"}]};
+  assert.equal(modelRssItem(withDefect).title, "세그웨이 나인봇 맥스 G2 중고가·스펙·고질병");
 });
 
 test("모델 설명은 buildModelDescription 결과와 같고 160자 이하다", async () => {
@@ -115,14 +115,14 @@ test("블로그 글이 없으면(빈 목록) 모델만으로 피드를 만든다
   const { buildRssFeedXml } = await items();
   const feed = parseFeed(buildRssFeedXml([MODEL], [], NOW));
   assert.equal(feed.items.length, 1);
-  assert.equal(feed.items[0].title, "세그웨이 나인봇 맥스 G2 중고가·스펙·고질병");
+  assert.equal(feed.items[0].title, "세그웨이 나인봇 맥스 G2 중고가·스펙");
 });
 
 test("모델명·설명의 특수문자가 XML 로 파싱되고 원래 글자로 돌아온다", async () => {
   const { buildRssFeedXml } = await items();
   const weird = { ...MODEL, slug: "a&b", model_name: `A&B <Pro> "X" 'Y'`, manufacturer: "", one_line_summary: "요약 & <b>굵게</b>" };
   const feed = parseFeed(buildRssFeedXml([weird], [], NOW));
-  assert.equal(feed.items[0].title, `A&B <Pro> "X" 'Y' 중고가·스펙·고질병`);
+  assert.equal(feed.items[0].title, `A&B <Pro> "X" 'Y' 중고가·스펙`);
   assert.ok(feed.items[0].description.includes("요약 & <b>굵게</b>"));
   assert.equal(feed.items[0].link, "https://www.pmwiki.kr/models/a%26b");
 });
@@ -164,7 +164,7 @@ test(
     ]
       .sort((a, b) => b.t - a.t)
       .slice(0, 50);
-    const modelItems = feed.items.filter((x) => x.title.endsWith(" 중고가·스펙·고질병")).length;
+    const modelItems = feed.items.filter((x) => new URL(x.link).pathname.startsWith("/models/")).length;
     assert.equal(modelItems, expected.filter((x) => x.kind === "model").length);
   }
 );

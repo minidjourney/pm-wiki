@@ -1,3 +1,4 @@
+import { ModelInformationNote } from "@/components/models/ModelInformationNote";
 import type { ReactElement } from "react";
 import Image from "next/image";
 import { DollarSign, Sparkles } from "lucide-react";
@@ -7,6 +8,7 @@ import { JsonLd } from "@/components/models/JsonLd";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { SITE_URL } from "@/lib/site";
 import { displayManufacturer, shouldShowSubModel } from "@/lib/locale";
+import { modelPath } from "@/lib/locale-routing";
 import { categoryCrumb } from "@/lib/model-breadcrumb";
 import type { FaqItem } from "@/lib/seo";
 import { EnModelSections } from "./EnModelSections";
@@ -109,11 +111,12 @@ export function EnModelView({
           <p className="mt-4 text-sm leading-relaxed text-foreground" data-speakable="true">
             {answerCapsule}
           </p>
+          <ModelInformationNote updatedAt={model.updated_at} locale="en" />
           {oneLineSummary && (
             <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/80 p-4">
               <div className="mb-2 flex items-center gap-1.5">
                 <Sparkles className="size-4 text-blue-600" />
-                <span className="text-sm font-bold text-blue-600">{t.expertComment}</span>
+                <span className="text-sm font-bold text-blue-600">Model summary</span>
               </div>
               <p className="text-base font-medium leading-relaxed text-foreground">{oneLineSummary}</p>
             </div>
@@ -147,7 +150,7 @@ export function EnModelView({
               <h2 className="text-base font-semibold text-foreground">{t.priceAnalysis}</h2>
             </div>
             <PriceChart
-              originalPrice={model.original_price ?? 0}
+              originalPrice={model.original_price}
               usedPriceMin={model.used_price_min}
               usedPriceMax={model.used_price_max}
               locale="en"
@@ -155,6 +158,7 @@ export function EnModelView({
               usedPriceMinUsd={model.used_price_min_usd}
               usedPriceMaxUsd={model.used_price_max_usd}
             />
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">USD estimates are presented only when researched USD values are available. No currency conversion is used. <a className="font-medium underline" href={modelPath(model.slug,"ko")}>Korean-market information (Korean)</a>.</p>
           </section>
 
           <AdSlot slot="model-mid" className="min-h-[90px] w-full overflow-hidden rounded-xl" />

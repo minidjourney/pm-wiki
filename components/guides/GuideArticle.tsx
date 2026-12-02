@@ -74,6 +74,8 @@ export async function GuideArticle({ guide, locale }: Props) {
     }
   }
 
+  if (!bodyHtml && guide.sections.length > 0) toc = guide.sections.map(section => ({id: section.id, label: section.title[lang]}));
+
   return (
     <>
       <GuideJsonLd
@@ -116,6 +118,16 @@ export async function GuideArticle({ guide, locale }: Props) {
                   className="prose prose-slate mt-10 max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-a:text-primary prose-table:text-sm"
                   dangerouslySetInnerHTML={{ __html: bodyHtml }}
                 />
+              ) : guide.sections.length > 0 ? (
+                <div className="mt-10 space-y-8">
+                  {guide.sections.map(section => (
+                    <section key={section.id} id={section.id} className="scroll-mt-24">
+                      <h2 className="text-xl font-semibold">{section.title[lang]}</h2>
+                      {section.paragraphs[lang].map((paragraph, index) => <p key={index} className="mt-3 leading-relaxed">{paragraph}</p>)}
+                      {section.checklist?.[lang].length ? <ul className="mt-3 list-disc pl-6">{section.checklist[lang].map((item,index) => <li key={index}>{item}</li>)}</ul> : null}
+                    </section>
+                  ))}
+                </div>
               ) : (
                 <p className="mt-10 text-muted-foreground">
                   {lang === "en"
@@ -133,7 +145,7 @@ export async function GuideArticle({ guide, locale }: Props) {
               ) : null}
 
               {guide.relatedModelSlugs.length > 0 ? (
-                <RelatedModels slugs={guide.relatedModelSlugs} />
+                <RelatedModels slugs={guide.relatedModelSlugs} locale={lang} />
               ) : null}
 
               {lang === "ko" ? (

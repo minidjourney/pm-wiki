@@ -16,7 +16,7 @@ export function CompareBar() {
   const clear = useCompareStore((s) => s.clear);
 
   if (items.length === 0) return null;
-  if (pathname === "/compare") return null;
+  if (pathname === "/compare" || pathname === "/en/compare") return null;
 
   const ready = items.length >= 2;
 
@@ -58,7 +58,7 @@ export function CompareBar() {
           </button>
           {ready ? (
             <Link
-              href="/compare"
+              href={locale === "en" ? "/en/compare" : "/compare"}
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
             >
               <Scale className="size-4" aria-hidden />

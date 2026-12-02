@@ -135,7 +135,7 @@ export function CoupangPartnersSlot({
           : "mb-3 text-base font-semibold text-foreground"
       }
     >
-      관련 소모품·충전기
+      소모품·충전기 광고
     </h2>
   );
 
@@ -249,6 +249,7 @@ export function CoupangPartnersSlot({
   const body = (
     <>
       {heading}
+      <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">개별 모델과의 호환성은 확인되지 않았습니다. 구매 전 제조사의 정확한 모델별 안내를 확인하세요.</p>
       {productRow}
       {disclosure}
     </>

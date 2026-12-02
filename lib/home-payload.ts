@@ -16,7 +16,7 @@ export type ModelCardData = Pick<
   | "used_price_min_usd"
   | "used_price_max_usd"
   | "original_price_usd"
-  | "range_real_80kg"
+  | "range_official"
   | "weight"
   | "motor_power_peak"
   | "max_speed"
@@ -40,7 +40,7 @@ export function toModelCard(model: PmModel): ModelCardData {
     used_price_min_usd: model.used_price_min_usd,
     used_price_max_usd: model.used_price_max_usd,
     original_price_usd: model.original_price_usd,
-    range_real_80kg: model.range_real_80kg,
+    range_official: model.range_official,
     weight: model.weight,
     motor_power_peak: model.motor_power_peak,
     max_speed: model.max_speed,

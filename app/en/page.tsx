@@ -1,13 +1,13 @@
-import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ModelGrid } from "@/components/home/ModelGrid";
 import { CategoryTop10 } from "@/components/home/CategoryTop10";
 import { AdSlot } from "@/components/ads/AdSlot";
 import type { Metadata } from "next";
-import type { PmModel, RankingSignalScores } from "@/types/database";
+import type { RankingSignalScores } from "@/types/database";
 import { SITE_URL, DEFAULT_OG_IMAGE_EN } from "@/lib/site";
 import { hreflangLanguages } from "@/lib/locale";
 import { buildHomePayload } from "@/lib/home-payload";
+import { loadHomeCatalog } from "@/lib/catalog";
 import { ModelIndexNav } from "@/components/models/ModelIndexNav";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     absolute: "Personal Mobility Used Prices & Specs | Pumo Wiki",
   },
   description:
-    "Compare e-kickboards, e-bikes, scooters, and unicycles — Korean used-market prices, specs, and known issues. Pumo Wiki.",
+    "Compare e-kickboards, e-bikes, scooters, and unicycles — USD price references (where available), specs, and known issues. Pumo Wiki.",
   alternates: {
     canonical: `${SITE_URL}/en`,
     languages: hreflangLanguages("/", "/en"),
@@ -37,28 +37,6 @@ export const metadata: Metadata = {
 
 export const revalidate = 3600;
 
-function ModelGridFallback() {
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-11 w-24 animate-pulse rounded-full bg-slate-200 dark:bg-slate-800"
-          />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-48 animate-pulse rounded-xl border border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900"
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function buildSignalsByModelId(
   rows: Array<
@@ -89,21 +67,7 @@ function buildSignalsByModelId(
 
 export default async function EnglishHome() {
   const supabase = await createClient();
-  const { data: models, error } = await supabase
-    .from("pm_models")
-    .select("*")
-    .eq("status", "published")
-    .order("release_year", { ascending: false, nullsFirst: false })
-    .order("used_price_min", { ascending: true, nullsFirst: false });
-
-  const publishedModels = (models ?? []) as PmModel[];
-
-  const { data: signalRows } = await supabase
-    .from("ranking_signals")
-    .select(
-      "model_id, marketplace_score, demand_score, pv_score, ctr_score, as_bonus, review_score"
-    )
-    .eq("locale", "en");
+  const { models: publishedModels, signals: signalRows } = await loadHomeCatalog(supabase, "en");
 
   const signalsByModelId = buildSignalsByModelId(signalRows);
   const home = buildHomePayload(publishedModels, "en", signalsByModelId);
@@ -120,7 +84,7 @@ export default async function EnglishHome() {
             </span>
           </h1>
           <p className="text-lg text-muted-foreground md:text-xl">
-            Specs, Korean used-market prices, and known issues — in one place.
+            Specs, USD price references (where available), and known issues — in one place.
           </p>
         </div>
         <div className="absolute inset-0 -z-10 opacity-5">
@@ -133,7 +97,7 @@ export default async function EnglishHome() {
       </div>
 
       <section className="mx-auto max-w-6xl px-4 pt-10 pb-4">
-        {!error && publishedModels.length > 0 ? (
+        {publishedModels.length > 0 ? (
           <CategoryTop10
             topByCategory={home.topByCategory}
             locale="en"
@@ -144,21 +108,7 @@ export default async function EnglishHome() {
       <ModelIndexNav locale="en" className="mx-auto max-w-6xl px-4 pt-6" />
 
       <section className="mx-auto max-w-6xl px-4 py-12">
-        {error ? (
-          <div className="rounded-xl border border-red-100 bg-red-50 p-8 text-center dark:border-red-900/30 dark:bg-red-950/20">
-            <p className="text-red-800 dark:text-red-200">
-              Failed to load models. Please try again later.
-            </p>
-          </div>
-        ) : publishedModels.length === 0 ? (
-          <div className="rounded-xl border border-slate-100 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-muted-foreground">No published models yet.</p>
-          </div>
-        ) : (
-          <Suspense fallback={<ModelGridFallback />}>
-            <ModelGrid models={home.models} />
-          </Suspense>
-        )}
+        <ModelGrid models={home.models} />
       </section>
     </main>
   );

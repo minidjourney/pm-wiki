@@ -144,7 +144,7 @@ test("RSS: content:encoded body with escaped values, CDATA cannot be closed earl
     battery_wh: 1500, nominal_voltage: 84, battery_capacity: 17.6, tire_size: 16, updated_at: "2026-11-30T00:00:00Z",
   };
   const item = modelRssItem(row);
-  assert.equal(item.title, "킹송 S16 Pro 84V (17.6Ah) 중고가·스펙·고질병");
+  assert.equal(item.title, "킹송 S16 Pro 84V (17.6Ah) 중고가·스펙");
   const html = item.contentHtml;
   assert.match(html, /<p>16인치급 &lt;외발휠&gt; &amp; \]\]&gt; 시험<\/p>/);
   assert.match(html, /<li>중고 시세\(퍼모위키 참고 구간\): 약 1,400,000원~2,100,000원<\/li>/);
@@ -172,7 +172,7 @@ test("RSS: content:encoded body with escaped values, CDATA cannot be closed earl
   assert.doesNotMatch(rev, /중고 시세/);
   const same = modelRssContentHtml({ slug: "s", model_name: "S", used_price_min: 100, used_price_max: 100 }, "S", "https://www.pmwiki.kr/models/s");
   assert.match(same, /약 100원~100원/);
-  assert.doesNotMatch(RSS_MODEL_SELECT, /image_url|content|chronic_defects|used_checklist|pros|cons|safety_rules|affiliate/);
+  assert.doesNotMatch(RSS_MODEL_SELECT, /image_url|content|used_checklist|pros|cons|safety_rules|affiliate/);
 });
 
 test("pages without their own share object no longer point og:url at the home page", () => {

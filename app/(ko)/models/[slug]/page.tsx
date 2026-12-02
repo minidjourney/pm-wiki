@@ -1,3 +1,4 @@
+import { ModelInformationNote } from "@/components/models/ModelInformationNote";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/url";
 import type { ReactElement } from "react";
 import Image from "next/image";
@@ -43,12 +44,13 @@ import { CoupangPartnersSlot } from "@/components/ads/CoupangPartnersSlot";
 import { CoupangRails } from "@/components/ads/CoupangRails";
 import {
   absoluteUrl,
+  modelSearchTitle,
   buildAnswerCapsule,
   buildModelDescription,
   buildModelFaqs,
 } from "@/lib/seo";
 import { SITE_URL, DEFAULT_OG_IMAGE } from "@/lib/site";
-import { brandedModelTitle, displayModelName, hreflangLanguages, shouldShowSubModel } from "@/lib/locale";
+import { displayModelName, hreflangLanguages, shouldShowSubModel } from "@/lib/locale";
 import { categoryCrumb } from "@/lib/model-breadcrumb";
 import { decodeSlugParam, modelPath } from "@/lib/locale-routing";
 
@@ -68,7 +70,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { data, error } = await supabase
     .from("pm_models")
     .select(
-      "model_name, manufacturer, one_line_summary, used_price_min, used_price_max, range_official, weight, image_url, category"
+      "model_name, model_name_en, sub_model, manufacturer, one_line_summary, used_price_min, used_price_max, range_official, weight, image_url, category, max_speed, motor_power_rated, motor_power_peak, battery_wh, nominal_voltage, battery_capacity, tire_size, release_year, chronic_defects"
     )
     .eq("slug", slug)
     .eq("status", "published")
@@ -77,7 +79,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (error) throw new Error(`[model metadata] query failed: ${error.message}`);
   if (!data) return { title: "모델 없음", robots: { index: false, follow: true }, alternates: null };
 
-  const title = `${brandedModelTitle(data, "ko")} 중고가·스펙·고질병`;
+  const title = modelSearchTitle(data, "ko");
   const description = buildModelDescription(data);
   const url = absoluteUrl(modelPath(slug, "ko"));
   const images = data.image_url ? [{ url: data.image_url }] : [DEFAULT_OG_IMAGE];
@@ -223,11 +225,12 @@ export default async function ModelPage({ params }: Props) {
           <p className="mt-4 text-sm leading-relaxed text-foreground" data-speakable="true">
             {answerCapsule}
           </p>
+          <ModelInformationNote updatedAt={model.updated_at} locale="ko" />
           {model.one_line_summary && (
             <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/80 p-4">
               <div className="mb-2 flex items-center gap-1.5">
                 <Sparkles className="size-4 text-blue-600" />
-                <span className="text-sm font-bold text-blue-600">전문가 코멘트</span>
+                <span className="text-sm font-bold text-blue-600">모델 한 줄 요약</span>
               </div>
               <p className="text-base font-medium leading-relaxed text-foreground">{model.one_line_summary}</p>
             </div>
@@ -262,7 +265,7 @@ export default async function ModelPage({ params }: Props) {
               <DollarSign className="size-4 text-muted-foreground" />
               <h2 className="text-base font-semibold text-foreground">시세 분석</h2>
             </div>
-            <PriceChart originalPrice={model.original_price ?? 0} usedPriceMin={model.used_price_min} usedPriceMax={model.used_price_max} />
+            <PriceChart originalPrice={model.original_price} usedPriceMin={model.used_price_min} usedPriceMax={model.used_price_max} />
             <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
               <CoupangPartnersSlot seed={slug} placement="inline" variant="embedded" />
             </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, Trophy, Bike, Zap, Circle, CircleDot } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -12,14 +12,14 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import type { PmModel } from "@/types/database";
-import type { ChronicDefect } from "@/types/database";
+import { loadSearchCatalog, selectSearchResults, type SearchModel } from "@/lib/catalog";
+import { modelPath } from "@/lib/locale-routing";
 import { cn } from "@/lib/utils";
 import {
   CATEGORY_LABELS,
   displayModelName,
+  displayManufacturer,
   getLocaleFromPath,
-  localePath,
   shouldShowSubModel,
 } from "@/lib/locale";
 import { uiCopy } from "@/lib/ui-copy";
@@ -44,56 +44,55 @@ function getCategoryIcon(category: string) {
   }
 }
 
-function getSearchableText(model: PmModel): string {
-  const defects = (model.chronic_defects ?? []) as ChronicDefect[];
-  const defectText = defects.map((d) => d.issue).join(" ");
-  return [
-    model.model_name,
-    model.model_name_en ?? "",
-    model.manufacturer,
-    model.sub_model ?? "",
-    defectText,
-  ]
-    .filter(Boolean)
-    .join(" ");
+// Reuse a successful read for five minutes and coalesce concurrent opens. Failures are not cached.
+let cached: { rows: SearchModel[]; at: number } | null = null;
+let inFlight: Promise<SearchModel[]> | null = null;
+function getCatalog() {
+  if (cached && Date.now() - cached.at < 300_000) return Promise.resolve(cached.rows);
+  if (!inFlight) inFlight = loadSearchCatalog(createClient()).then(rows => {
+    cached = { rows, at: Date.now() }; return rows;
+  }).finally(() => { inFlight = null; });
+  return inFlight;
 }
 
 export function SearchModal({ open, onOpenChange }: SearchModalProps) {
   const router = useRouter();
   const locale = getLocaleFromPath(usePathname() ?? "/");
   const t = uiCopy(locale);
-  const [models, setModels] = useState<PmModel[]>([]);
+  const [models, setModels] = useState<SearchModel[]>([]);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
-
+  const [failed, setFailed] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(30);
+  const matches = useMemo(() => selectSearchResults(models, query), [models, query]);
   useEffect(() => {
     if (!open) return;
-    setModels([]);
-    setLoading(true);
-    const supabase = createClient();
-    supabase
-      .from("pm_models")
-      .select("*")
-      .eq("status", "published")
-      .then(({ data, error }) => {
-        setLoading(false);
-        if (!error && data) setModels((data as PmModel[]) ?? []);
-      });
+    let alive = true;
+    setQuery(""); setVisibleCount(30); setModels([]); setFailed(false); setLoading(true);
+    getCatalog().then(rows => { if(alive) setModels(rows); }, () => { if(alive) setFailed(true); })
+      .finally(() => { if(alive) setLoading(false); });
+    return () => { alive = false; };
   }, [open]);
 
   const handleSelect = (slug: string) => {
     onOpenChange(false);
-    router.push(localePath(`/models/${slug}`, locale));
+    router.push(modelPath(slug, locale === "en" ? "en" : "ko"));
   };
 
   return (
     <CommandDialog
       open={open}
+      shouldFilter={false}
       onOpenChange={onOpenChange}
       title={t.searchTitle}
       description={t.searchDescription}
+      footer={matches.length>0 && <div className="flex items-center justify-between gap-2 border-t p-3 text-xs text-muted-foreground">
+        <span role="status">{locale === "en" ? `Showing ${Math.min(visibleCount,matches.length)} of ${matches.length}` : `검색 결과 ${matches.length}개 중 ${Math.min(visibleCount,matches.length)}개`}</span>
+        {visibleCount<matches.length && <button type="button" onClick={()=>setVisibleCount(n=>n+30)} className="min-h-11 rounded-md border px-3 font-medium text-foreground">{locale === "en" ? "Show more" : "더 보기"}</button>}
+      </div>}
       className="max-w-2xl"
     >
-      <CommandInput placeholder={t.searchPlaceholder} />
+      <CommandInput value={query} onValueChange={value => {setQuery(value);setVisibleCount(30);}} placeholder={t.searchPlaceholder} />
       <CommandList>
         <CommandEmpty>
           {loading ? (
@@ -103,18 +102,18 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
             </div>
           ) : (
             <div className="py-12 text-center">
-              <p className="text-sm font-medium text-foreground">{t.searchEmpty}</p>
+              <p className="text-sm font-medium text-foreground">{failed ? (locale === "en" ? "Could not load models" : "모델 목록을 불러오지 못했습니다") : t.searchEmpty}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t.searchEmptyHint}
+                {failed ? (locale === "en" ? "Close and reopen search to try again." : "검색창을 닫고 다시 열어 주세요.") : t.searchEmptyHint}
               </p>
             </div>
           )}
         </CommandEmpty>
         <CommandGroup heading={t.searchGroupModels}>
-          {models.slice(0, 30).map((m) => (
+          {matches.slice(0, visibleCount).map((m) => (
             <CommandItem
               key={m.id}
-              value={getSearchableText(m)}
+              value={m.id}
               onSelect={() => handleSelect(m.slug)}
               className="min-h-11 cursor-pointer py-3"
             >
@@ -122,7 +121,7 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   {getCategoryIcon(m.category ?? "")}
                   <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                    <span className="line-clamp-2 break-words text-sm font-medium text-slate-900 dark:text-slate-100">
                       {displayModelName(m, locale)}
                       {shouldShowSubModel(displayModelName(m, locale), m.sub_model, [
                         m.model_name,
@@ -132,7 +131,7 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                         : ""}
                     </span>
                     <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                      {m.manufacturer}
+                      {displayManufacturer(m.manufacturer, locale)}
                     </span>
                   </div>
                 </div>
@@ -157,6 +156,7 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
           ))}
         </CommandGroup>
       </CommandList>
+
     </CommandDialog>
   );
 }

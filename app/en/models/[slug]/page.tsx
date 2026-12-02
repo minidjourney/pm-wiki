@@ -22,12 +22,12 @@ import {
 } from "lucide-react";
 import {
   absoluteUrl,
+  modelSearchTitle,
   buildAnswerCapsuleEn,
   buildModelDescriptionEn,
   buildModelFaqsEn,
 } from "@/lib/seo";
 import {
-  brandedModelTitle,
   displayModelNameWithoutBrand,
   hreflangLanguages,
   pickLocalizedArray,
@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { data, error } = await supabase
     .from("pm_models")
     .select(
-      "model_name, model_name_en, manufacturer, one_line_summary, one_line_summary_en, used_price_min_usd, used_price_max_usd, original_price_usd, range_official, weight, image_url, category"
+      "model_name, model_name_en, sub_model, manufacturer, one_line_summary, one_line_summary_en, used_price_min_usd, used_price_max_usd, original_price_usd, range_official, weight, image_url, category, max_speed, motor_power_rated, motor_power_peak, battery_wh, nominal_voltage, battery_capacity, tire_size, release_year, chronic_defects, chronic_defects_en"
     )
     .eq("slug", slug)
     .eq("status", "published")
@@ -66,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "Model not found", robots: { index: false, follow: true }, alternates: null };
 
   const modelForMeta = { ...data, slug };
-  const title = `${brandedModelTitle(modelForMeta, "en")} used price, specs & issues`;
+  const title = modelSearchTitle(modelForMeta, "en");
   const description = buildModelDescriptionEn(modelForMeta);
   const url = absoluteUrl(modelPath(slug, "en"));
   const images = data.image_url ? [{ url: data.image_url }] : [DEFAULT_OG_IMAGE_EN];
