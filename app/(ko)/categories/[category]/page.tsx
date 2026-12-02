@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/site";
 import { CATEGORY_LABELS, displayModelName, hreflangLanguages } from "@/lib/locale";
 import {
   groupModelIndex,
@@ -61,8 +61,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "퍼모위키",
       title: t.title,
       description: t.description,
+      images: [DEFAULT_OG_IMAGE],
     },
-    twitter: { card: "summary_large_image", title: t.title, description: t.description },
+    twitter: { card: "summary_large_image", title: t.title, description: t.description, images: [DEFAULT_OG_IMAGE.url] },
     // An empty category (no published model yet) stays out of search results.
     ...(rows.length === 0 ? { robots: { index: false, follow: true } } : {}),
   };

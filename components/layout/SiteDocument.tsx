@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { CompareBar } from "@/components/layout/CompareBar";
 import { AdSenseScript } from "@/components/ads/AdSenseScript";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
-import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/site";
 import type { LocaleCode } from "@/lib/locale";
 
 const geistSans = Geist({
@@ -46,11 +46,13 @@ export const siteMetadata: Metadata = {
     siteName: "퍼모위키",
     title: "퍼모위키 | 퍼스널 모빌리티 중고 시세·스펙",
     description: siteDescription,
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "퍼모위키 | 퍼스널 모빌리티 중고 시세·스펙",
     description: siteDescription,
+    images: [DEFAULT_OG_IMAGE.url],
   },
   robots: {
     index: true,
@@ -71,6 +73,7 @@ const organizationJsonLd = {
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
       name: "퍼모위키",
+      alternateName: "Pumo Wiki",
       url: SITE_URL,
       description: siteDescription,
     },
@@ -79,7 +82,9 @@ const organizationJsonLd = {
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
       name: "퍼모위키",
-      inLanguage: "ko-KR",
+      alternateName: "Pumo Wiki",
+      // One site in two languages (KO pages and /en pages share this node by @id).
+      inLanguage: ["ko-KR", "en-US"],
       publisher: { "@id": `${SITE_URL}/#organization` },
     },
   ],

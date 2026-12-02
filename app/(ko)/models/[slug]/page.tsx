@@ -47,7 +47,7 @@ import {
   buildModelDescription,
   buildModelFaqs,
 } from "@/lib/seo";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, DEFAULT_OG_IMAGE } from "@/lib/site";
 import { brandedModelTitle, displayModelName, hreflangLanguages, shouldShowSubModel } from "@/lib/locale";
 import { categoryCrumb } from "@/lib/model-breadcrumb";
 import { decodeSlugParam, modelPath } from "@/lib/locale-routing";
@@ -80,7 +80,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${brandedModelTitle(data, "ko")} 중고가·스펙·고질병`;
   const description = buildModelDescription(data);
   const url = absoluteUrl(modelPath(slug, "ko"));
-  const images = data.image_url ? [{ url: data.image_url }] : undefined;
+  const images = data.image_url ? [{ url: data.image_url }] : [DEFAULT_OG_IMAGE];
 
   return {
     title,
@@ -102,7 +102,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: "summary_large_image",
       title,
       description,
-      images: data.image_url ? [data.image_url] : undefined,
+      images: data.image_url ? [data.image_url] : [DEFAULT_OG_IMAGE.url],
     },
   };
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SiteDocument, siteMetadata } from "@/components/layout/SiteDocument";
-import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE_EN, SITE_URL } from "@/lib/site";
 import { hreflangLanguages } from "@/lib/locale";
 
 /**
@@ -25,7 +25,10 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: `${SITE_URL}/en`,
     siteName: "Pumo Wiki",
+    images: [DEFAULT_OG_IMAGE_EN],
   },
+  // Without this, EN pages would inherit the Korean share image from siteMetadata.
+  twitter: { card: "summary_large_image", images: [DEFAULT_OG_IMAGE_EN.url] },
 };
 
 export default function EnglishLayout({

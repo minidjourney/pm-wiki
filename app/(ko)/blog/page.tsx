@@ -2,15 +2,29 @@ import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import type { BlogPost } from "@/types/database";
-import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600;
 
+const TITLE = "블로그";
+const DESCRIPTION = "퍼스널 모빌리티 구매 가이드, 비교 후기, 시세 정보";
+
 export const metadata = {
-  title: "블로그",
-  description: "퍼스널 모빌리티 구매 가이드, 비교 후기, 시세 정보",
+  title: TITLE,
+  description: DESCRIPTION,
   // Without this the root layout's canonical (home) applied to the blog list.
   alternates: { canonical: `${SITE_URL}/blog` },
+  // Own share object: the layout's would point og:url at the home page.
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    url: `${SITE_URL}/blog`,
+    siteName: "퍼모위키",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 export default async function BlogListPage() {

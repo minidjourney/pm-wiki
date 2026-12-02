@@ -1,4 +1,5 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/url";
+import { DEFAULT_OG_IMAGE_EN } from "@/lib/site";
 import type { ReactElement } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -68,7 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${brandedModelTitle(modelForMeta, "en")} used price, specs & issues`;
   const description = buildModelDescriptionEn(modelForMeta);
   const url = absoluteUrl(modelPath(slug, "en"));
-  const images = data.image_url ? [{ url: data.image_url }] : undefined;
+  const images = data.image_url ? [{ url: data.image_url }] : [DEFAULT_OG_IMAGE_EN];
 
   return {
     title,
@@ -90,7 +91,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: "summary_large_image",
       title,
       description,
-      images: data.image_url ? [data.image_url] : undefined,
+      images: data.image_url ? [data.image_url] : [DEFAULT_OG_IMAGE_EN.url],
     },
   };
 }

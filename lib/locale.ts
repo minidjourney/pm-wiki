@@ -36,8 +36,11 @@ export function getLocaleFromPath(pathname: string): LocaleCode {
 export function stripLocalePrefix(pathname: string): string {
   if (pathname === "/en" || pathname === "/ja") return "/";
   if (pathname.startsWith("/en/") || pathname.startsWith("/ja/")) {
-    return pathname.slice(3) || "/";
+    const rest = pathname.slice(3) || "/";
+    return rest === "/index" ? "/" : rest;
   }
+  // While the home page is prerendered, usePathname() reports it as "/index" (same page as "/").
+  if (pathname === "/index") return "/";
   return pathname || "/";
 }
 

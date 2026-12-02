@@ -5,7 +5,7 @@ import { CategoryTop10 } from "@/components/home/CategoryTop10";
 import { AdSlot } from "@/components/ads/AdSlot";
 import type { Metadata } from "next";
 import type { PmModel, RankingSignalScores } from "@/types/database";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, DEFAULT_OG_IMAGE_EN } from "@/lib/site";
 import { hreflangLanguages } from "@/lib/locale";
 import { buildHomePayload } from "@/lib/home-payload";
 import { ModelIndexNav } from "@/components/models/ModelIndexNav";
@@ -30,6 +30,7 @@ export const metadata: Metadata = {
     title: "Pumo Wiki | Personal Mobility Used Prices & Specs",
     description:
       "Compare e-kickboards, e-bikes, scooters, and unicycles — used prices, specs, and known issues.",
+    images: [DEFAULT_OG_IMAGE_EN],
   },
   robots: { index: true, follow: true },
 };

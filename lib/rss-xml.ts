@@ -30,6 +30,8 @@ export type RssItem = {
   description: string;
   /** Sort and pubDate source (ISO string or similar). Unreadable -> no pubDate, sorted last. */
   date: string | null | undefined;
+  /** Optional HTML body, written as <content:encoded> in a CDATA section (Naver asks for the body in RSS). */
+  contentHtml?: string | null;
 };
 
 // Code points XML 1.0 does not allow. The `u` flag matches surrogate pairs as one
@@ -49,6 +51,14 @@ export function escapeXml(text: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
+}
+
+/**
+ * Text for a CDATA section: invalid XML characters dropped, and any "]]>" split so it cannot
+ * end the section early.
+ */
+export function cdataSafe(text: string): string {
+  return stripInvalidXmlChars(text).split("]]>").join("]]]]><![CDATA[>");
 }
 
 /** RFC 822 date, e.g. "Wed, 25 Nov 2026 01:02:03 GMT". Returns null when unreadable. */
@@ -94,7 +104,7 @@ export function buildRssXml(
   const kept = [...items].sort(newestFirst).slice(0, RSS_MAX_ITEMS);
   const out: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">',
     "  <channel>",
     `    <title>${escapeXml(channel.title)}</title>`,
     `    <link>${escapeXml(channel.link)}</link>`,
@@ -111,6 +121,9 @@ export function buildRssXml(
     const pubDate = toRfc822(item.date);
     if (pubDate) out.push(`      <pubDate>${pubDate}</pubDate>`);
     out.push(`      <description>${escapeXml(item.description)}</description>`);
+    if (item.contentHtml) {
+      out.push(`      <content:encoded><![CDATA[${cdataSafe(item.contentHtml)}]]></content:encoded>`);
+    }
     out.push("    </item>");
   }
   out.push("  </channel>", "</rss>");

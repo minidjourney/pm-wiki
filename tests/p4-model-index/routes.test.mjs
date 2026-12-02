@@ -69,7 +69,8 @@ test("index pages inherit index,follow (only an empty category is noindex) and r
       assert.doesNotMatch(src, /index:\s*false/, rel);
       assert.doesNotMatch(src, /robots\s*:/, `${rel}: robots is inherited from the layout (index, follow)`);
     }
-    assert.match(src, /twitter: \{ card: "summary_large_image", title: [\w.]+, description: [\w.]+ \}/, rel);
+    assert.match(src, /twitter: \{ card: "summary_large_image", title: [\w.]+, description: [\w.]+, images: \[DEFAULT_OG_IMAGE(_EN)?\.url\] \}/, rel);
+    assert.match(src, name.startsWith("en") ? /images: \[DEFAULT_OG_IMAGE_EN\.url\]/ : /images: \[DEFAULT_OG_IMAGE\.url\]/, `${rel}: share image in the page language`);
     assert.match(src, name.startsWith("en") ? /locale: "en_US"/ : /locale: "ko_KR"/, rel);
   }
 });
@@ -235,8 +236,11 @@ test("EN JSON-LD names the brand the EN page shows; KO keeps the stored name", (
   const src = code("components/models/JsonLd.tsx");
   assert.match(src, /const mfr = isEn \? displayManufacturer\(model\.manufacturer, "en"\) \|\| String\(model\.manufacturer \?\? ""\) : model\.manufacturer;/);
   assert.equal(count(src, /model\.manufacturer/g), 3, "only inside the mfr definition");
-  assert.match(src, /\? `\$\{mfr\} \$\{model\.model_name\} used price & specs`/);
-  assert.match(src, /name: `\$\{mfr\} \$\{model\.model_name\}`,/);
+  assert.match(src, /const modelTitle = brandedModelTitle\(model, isEn \? "en" : "ko"\);/);
+  assert.match(src, /\? `\$\{modelTitle\} used price & specs`/);
+  assert.match(src, /: `\$\{modelTitle\} 중고 시세·스펙`/);
+  assert.match(src, /"@type": "Product",\s*"@id": productId,\s*name: modelTitle,/);
+  assert.doesNotMatch(src, /`\$\{mfr\} \$\{model\.model_name\}/, "brand must not be glued in front of a name that may already carry it");
   assert.match(src, /"@type": "Brand",\s*name: mfr,/);
 });
 

@@ -11,7 +11,8 @@ import { buildHomePayload } from "@/lib/home-payload";
 import { ModelIndexNav } from "@/components/models/ModelIndexNav";
 
 export const metadata: Metadata = {
-  title: "퍼스널 모빌리티 중고 시세·스펙 비교",
+  // Same segment as the root layout, so the "%s | 퍼모위키" template does not apply here: name the site explicitly.
+  title: { absolute: "전동킥보드·전기자전거·전동휠 중고 시세·스펙 | 퍼모위키" },
   description:
     "전동킥보드·전기자전거·외발휠 중고 적정가와 스펙, 고질병, 직거래 체크리스트를 비교하세요. 퍼모위키.",
   alternates: {

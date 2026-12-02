@@ -2,18 +2,32 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listGuides, guidePath } from "@/lib/guides";
 import { hreflangLanguages } from "@/lib/locale";
-import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE_EN, SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600;
 
+const TITLE = "Buying Guides";
+const DESCRIPTION =
+  "Editor-written checklists and buying guides for personal mobility — used and new.";
+
 export const metadata: Metadata = {
-  title: "Buying Guides",
-  description:
-    "Editor-written checklists and buying guides for personal mobility — used and new.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: {
     canonical: `${SITE_URL}/en/guides`,
     languages: hreflangLanguages("/guides", "/en/guides"),
   },
+  // Own share object: the layout's would point og:url at the home page.
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: `${SITE_URL}/en/guides`,
+    siteName: "Pumo Wiki",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE_EN],
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE_EN.url] },
 };
 
 export default function EnGuidesIndexPage() {

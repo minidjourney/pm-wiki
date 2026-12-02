@@ -2,18 +2,32 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listGuides, guidePath } from "@/lib/guides";
 import { hreflangLanguages } from "@/lib/locale";
-import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600;
 
+const TITLE = "구매 가이드";
+const DESCRIPTION =
+  "중고·신품 퍼스널 모빌리티 고르는 법, 체크리스트, 카테고리별 가이드";
+
 export const metadata: Metadata = {
-  title: "구매 가이드",
-  description:
-    "중고·신품 퍼스널 모빌리티 고르는 법, 체크리스트, 카테고리별 가이드",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: {
     canonical: `${SITE_URL}/guides`,
     languages: hreflangLanguages("/guides", "/en/guides"),
   },
+  // Own share object: the layout's would point og:url at the home page.
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    url: `${SITE_URL}/guides`,
+    siteName: "퍼모위키",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 export default function GuidesIndexPage() {

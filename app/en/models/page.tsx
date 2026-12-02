@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE_EN, SITE_URL } from "@/lib/site";
 import { displayModelNameWithoutBrand, hreflangLanguages } from "@/lib/locale";
 import { groupModelIndex, indexLinkTextEn } from "@/lib/model-index";
 import { loadModelIndex } from "@/lib/model-index-source";
@@ -25,9 +25,10 @@ export const metadata: Metadata = {
     siteName: "Pumo Wiki",
     title: TITLE,
     description: DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE_EN],
   },
   // The root layout's Korean twitter title/description would otherwise be inherited.
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE_EN.url] },
 };
 
 export default async function EnModelIndexPage() {

@@ -1,5 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // "/index" served the home page a second time (duplicate URL). Permanent (308) to the real home.
+  async redirects() {
+    return [
+      { source: "/index", destination: "/", permanent: true },
+      { source: "/en/index", destination: "/en", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       {

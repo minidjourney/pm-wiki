@@ -6,6 +6,7 @@ import type { BlogPost } from "@/types/database";
 import { RelatedModels } from "@/components/blog/RelatedModels";
 import { createClient as createStaticClient } from "@supabase/supabase-js";
 import { absoluteUrl } from "@/lib/seo";
+import { DEFAULT_OG_IMAGE } from "@/lib/site";
 import { decodeSlugParam } from "@/lib/locale-routing";
 
 export const revalidate = 3600;
@@ -24,11 +25,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (error) throw new Error(`[blog post] query failed: ${error.message}`);
   if (!data) return { title: "글 없음", robots: { index: false, follow: true } };
+  const title = (data as { title: string }).title;
+  const url = absoluteUrl(`/blog/${encodeURIComponent(slug)}`);
   return {
-    title: data.title,
+    title,
     description: (data as { title: string }).title,
     // Without this the root layout's canonical (home) applied to every post.
-    alternates: { canonical: absoluteUrl(`/blog/${encodeURIComponent(slug)}`) },
+    alternates: { canonical: url },
+    // Own share object: the layout's would point og:url at the home page.
+    openGraph: {
+      type: "article",
+      locale: "ko_KR",
+      url,
+      siteName: "퍼모위키",
+      title,
+      description: title,
+      images: [DEFAULT_OG_IMAGE],
+    },
+    twitter: { card: "summary_large_image", title, description: title, images: [DEFAULT_OG_IMAGE.url] },
   };
 }
 

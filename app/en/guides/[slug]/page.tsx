@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEFAULT_OG_IMAGE_EN } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { GuideArticle } from "@/components/guides/GuideArticle";
 import { getGuide, listGuides } from "@/lib/guides";
@@ -36,11 +37,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "Pumo Wiki",
       title,
       description,
+      images: [DEFAULT_OG_IMAGE_EN],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      images: [DEFAULT_OG_IMAGE_EN.url],
     },
   };
 }

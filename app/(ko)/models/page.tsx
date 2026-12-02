@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/site";
 import { displayModelName, hreflangLanguages } from "@/lib/locale";
 import { groupModelIndex, indexLinkText } from "@/lib/model-index";
 import { loadModelIndex } from "@/lib/model-index-source";
@@ -25,9 +25,10 @@ export const metadata: Metadata = {
     siteName: "퍼모위키",
     title: TITLE,
     description: DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   // The root layout's twitter title/description would otherwise be inherited.
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
 
 export default async function ModelIndexPage() {
