@@ -5,17 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import type { PmModel } from "@/types/database";
 import { modelPath } from "@/lib/locale-routing";
 import { displayModelName } from "@/lib/locale";
-import { formatUsd, validPriceBand } from "@/lib/seo";
+import { relatedPrice } from "@/lib/related-price";
 
 interface RelatedModelsProps {
   slugs: string[];
   locale?: "ko" | "en";
-}
-
-function formatPrice(value: number | null) {
-  if (value == null || value === 0) return "가격 정보 없음";
-  if (value >= 10000) return `${(value / 10000).toFixed(0)}만 원`;
-  return `${value.toLocaleString()}원`;
 }
 
 /**
@@ -70,8 +64,7 @@ export async function RelatedModels({ slugs, locale="ko" }: RelatedModelsProps) 
               ? model.image_url
               : null;
           const name = displayModelName(model, locale);
-          const band = validPriceBand(model.used_price_min_usd, model.used_price_max_usd);
-          const price = locale === "en" ? (band ? `${formatUsd(band[0])}–${formatUsd(band[1])}` : formatUsd(model.original_price_usd) || "USD price unavailable") : formatPrice(model.original_price ?? null);
+          const price = relatedPrice(model, locale);
           return (
             <Link
               key={model.id}

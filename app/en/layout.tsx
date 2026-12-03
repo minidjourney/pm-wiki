@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SiteDocument, siteMetadata } from "@/components/layout/SiteDocument";
-import { DEFAULT_OG_IMAGE_EN, SITE_URL } from "@/lib/site";
-import { hreflangLanguages } from "@/lib/locale";
+import { DEFAULT_OG_IMAGE_EN } from "@/lib/site";
 
 /**
  * Nested title.template overrides the root Korean "%s | 퍼모위키" for deeper
@@ -17,13 +16,8 @@ export const metadata: Metadata = {
   },
   description:
     "Compare e-kickboards, e-bikes, and unicycles — used prices, specs, and known issues. Pumo Wiki.",
-  alternates: {
-    canonical: `${SITE_URL}/en`,
-    languages: hreflangLanguages("/", "/en"),
-  },
   openGraph: {
     locale: "en_US",
-    url: `${SITE_URL}/en`,
     siteName: "Pumo Wiki",
     images: [DEFAULT_OG_IMAGE_EN],
   },

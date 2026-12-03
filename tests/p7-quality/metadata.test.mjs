@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {join} from 'node:path';import {SRC} from '../p3-rss/helpers/env.mjs';
+const read=p=>readFileSync(join(SRC,p),'utf8');
+test('root layouts do not impose the home canonical or positive robots on error pages',()=>{const ko=read('components/layout/SiteDocument.tsx');const en=read('app/en/layout.tsx');assert.doesNotMatch(ko,/\balternates\s*:/);assert.doesNotMatch(ko,/\brobots\s*:\s*\{/);assert.doesNotMatch(en,/\balternates\s*:/);assert.doesNotMatch(en,/\burl\s*:\s*`\$\{SITE_URL\}\/en`/);});
+test('normal home canonical and private compare noindex remain explicit',()=>{for(const p of ['app/(ko)/page.tsx','app/en/page.tsx'])assert.match(read(p),/alternates:\s*\{\s*canonical:/);for(const p of ['app/(ko)/compare/page.tsx','app/en/compare/page.tsx','app/ja/page.tsx'])assert.match(read(p),/index:\s*false/);});

@@ -38,11 +38,9 @@ export const siteMetadata: Metadata = {
     "고질병",
     "퍼모위키",
   ],
-  alternates: { canonical: SITE_URL },
   openGraph: {
     type: "website",
     locale: "ko_KR",
-    url: SITE_URL,
     siteName: "퍼모위키",
     title: "퍼모위키 | 퍼스널 모빌리티 중고 시세·스펙",
     description: siteDescription,
@@ -53,10 +51,6 @@ export const siteMetadata: Metadata = {
     title: "퍼모위키 | 퍼스널 모빌리티 중고 시세·스펙",
     description: siteDescription,
     images: [DEFAULT_OG_IMAGE.url],
-  },
-  robots: {
-    index: true,
-    follow: true,
   },
   verification: {
     google: "OMiYAuXHSu_D00cqwCqpxUGrS6UCgfhnA_B7z9MU95A",

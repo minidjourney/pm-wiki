@@ -1,3 +1,4 @@
+import { modelSpecs } from "@/lib/model-specs";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/url";
 import { DEFAULT_OG_IMAGE_EN } from "@/lib/site";
 import type { ReactElement } from "react";
@@ -23,6 +24,7 @@ import {
 import {
   absoluteUrl,
   modelSearchTitle,
+  knownDefects,
   buildAnswerCapsuleEn,
   buildModelDescriptionEn,
   buildModelFaqsEn,
@@ -37,8 +39,7 @@ import {
 import { decodeSlugParam, modelPath } from "@/lib/locale-routing";
 import { uiCopy } from "@/lib/ui-copy";
 import { EnModelView } from "./EnModelView";
-import { pickSimilarModels } from "@/lib/retention";
-import type { RankingSignalScores } from "@/types/database";
+import { loadRelatedModels } from "@/lib/model-recommendations";
 
 export const revalidate = 300;
 
@@ -110,38 +111,7 @@ export default async function ModelPage({ params }: Props) {
   if (error) throw new Error(`[model page] query failed: ${error.message}`);
   if (!model) notFound();
 
-  const { data: peerRows } = await supabase
-    .from("pm_models")
-    .select("*")
-    .eq("status", "published")
-    .eq("category", model.category);
-  const peers = (peerRows ?? []) as any[];
-  const peerIds = peers.map((p) => p.id as string);
-  const signalsByModelId: Record<string, RankingSignalScores> = {};
-  if (peerIds.length > 0) {
-    const { data: signalRows } = await supabase
-      .from("ranking_signals")
-      .select(
-        "model_id, marketplace_score, demand_score, pv_score, ctr_score, as_bonus, review_score"
-      )
-      .eq("locale", "en")
-      .in("model_id", peerIds);
-    for (const row of signalRows ?? []) {
-      signalsByModelId[row.model_id] = {
-        marketplace_score: row.marketplace_score,
-        demand_score: row.demand_score,
-        pv_score: row.pv_score,
-        ctr_score: row.ctr_score,
-        as_bonus: row.as_bonus,
-        review_score: row.review_score,
-      };
-    }
-  }
-  const similarModels = pickSimilarModels(model, peers, {
-    locale: "en",
-    limit: 5,
-    signalsByModelId,
-  });
+  const similarModels = await loadRelatedModels(supabase, model, "en");
 
   const displayName = displayModelNameWithoutBrand(model, "en");
   const t = uiCopy("en");
@@ -149,11 +119,10 @@ export default async function ModelPage({ params }: Props) {
     model.one_line_summary_en,
     model.one_line_summary
   );
-  const modelForSeo = { ...model, one_line_summary: oneLineSummary, model_name: displayName };
-  const faqs = buildModelFaqsEn(modelForSeo, displayName);
-  const answerCapsule = buildAnswerCapsuleEn(modelForSeo, displayName);
+  const faqs = buildModelFaqsEn(model, displayName);
+  const answerCapsule = buildAnswerCapsuleEn(model, displayName);
 
-  const defects = pickLocalizedArray(model.chronic_defects_en, model.chronic_defects) as any[];
+  const defects = knownDefects(model, "en");
   const checklist = pickLocalizedArray(model.used_checklist_en, model.used_checklist) as any[];
   const pros = pickLocalizedStringArray(model.pros_en, model.pros);
   const cons = pickLocalizedStringArray(model.cons_en, model.cons);
@@ -166,21 +135,8 @@ export default async function ModelPage({ params }: Props) {
   const dimensions = pickLocalizedText(model.dimensions_en, model.dimensions);
   const chargerSpec = pickLocalizedText(model.charger_spec_en, model.charger_spec);
 
-  const specCards: { label: string; value: string | number; icon: ReactElement }[] = [];
-  if (model.release_year) specCards.push({ label: t.specs.releaseYear, value: t.yearSuffix(model.release_year), icon: <Calendar className="size-3.5" /> });
-  if (model.max_speed) specCards.push({ label: t.specs.maxSpeed, value: `${model.max_speed}km/h`, icon: <Timer className="size-3.5" /> });
-  if (model.range_official) specCards.push({ label: t.specs.rangeOfficial, value: `${model.range_official}km`, icon: <Gauge className="size-3.5" /> });
-  if (model.motor_power_rated) specCards.push({ label: t.specs.motorRated, value: `${model.motor_power_rated}W`, icon: <Activity className="size-3.5" /> });
-  if (model.motor_power_peak) specCards.push({ label: t.specs.motorPeak, value: `${model.motor_power_peak}W`, icon: <Zap className="size-3.5" /> });
-  if (model.battery_wh) specCards.push({ label: t.specs.batteryWh, value: `${model.battery_wh}Wh`, icon: <Battery className="size-3.5" /> });
-  if (model.nominal_voltage && model.battery_capacity) specCards.push({ label: t.specs.batteryDetail, value: `${model.nominal_voltage}V ${model.battery_capacity}Ah`, icon: <Plug className="size-3.5" /> });
-  if (model.charge_time) specCards.push({ label: t.specs.chargeTime, value: t.hoursApprox(model.charge_time), icon: <Clock className="size-3.5" /> });
-  if (model.max_load) specCards.push({ label: t.specs.maxLoad, value: `${model.max_load}kg`, icon: <User className="size-3.5" /> });
-  if (model.weight) specCards.push({ label: t.specs.weight, value: `${model.weight}kg`, icon: <Weight className="size-3.5" /> });
-  if (model.tire_size) specCards.push({ label: t.specs.tireSize, value: `${model.tire_size}″`, icon: <CircleDashed className="size-3.5" /> });
-  if (brakeType) specCards.push({ label: t.specs.brake, value: brakeType, icon: <Octagon className="size-3.5" /> });
-  if (suspensionType) specCards.push({ label: t.specs.suspension, value: suspensionType, icon: <Wrench className="size-3.5" /> });
-  if (dimensions) specCards.push({ label: t.specs.dimensions, value: dimensions, icon: <Ruler className="size-3.5" /> });
+  const icons: Record<string,ReactElement> = {release_year:<Calendar className="size-3.5" />,max_speed:<Timer className="size-3.5" />,range_official:<Gauge className="size-3.5" />,motor_power_rated:<Activity className="size-3.5" />,motor_power_peak:<Zap className="size-3.5" />,battery_wh:<Battery className="size-3.5" />,battery_detail:<Plug className="size-3.5" />,charge_time:<Clock className="size-3.5" />,max_load:<User className="size-3.5" />,weight:<Weight className="size-3.5" />,tire_size:<CircleDashed className="size-3.5" />,brake_type:<Octagon className="size-3.5" />,suspension_type:<Wrench className="size-3.5" />,dimensions:<Ruler className="size-3.5" />};
+  const specCards = modelSpecs(model, "en").map(spec=>({...spec,icon:icons[spec.key]}));
 
   return (
     <EnModelView

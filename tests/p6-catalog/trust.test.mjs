@@ -6,7 +6,7 @@ test('new bilingual comparison guide uses existing source and safe purchase guid
 
 test('charger offers are labelled ads, not verified compatible accessories',()=>{const s=read('components/ads/CoupangPartnersSlot.tsx');assert.match(s,/소모품·충전기 광고/);assert.match(s,/호환성은 확인되지 않았습니다/);});
 
-test('related models in English guides keep localized links and researched USD only',()=>{assert.match(read('components/guides/GuideArticle.tsx'),/RelatedModels slugs=\{guide.relatedModelSlugs\} locale=\{lang\}/);const s=read('components/blog/RelatedModels.tsx');assert.match(s,/modelPath\(model.slug, locale\)/);assert.match(s,/formatUsd\(model.original_price_usd\)/);assert.match(s,/USD price unavailable/);});
+test('related models in English guides keep localized links and researched USD only',()=>{assert.match(read('components/guides/GuideArticle.tsx'),/RelatedModels slugs=\{guide.relatedModelSlugs\} locale=\{lang\}/);const s=read('components/blog/RelatedModels.tsx');assert.match(s,/modelPath\(model.slug, locale\)/);assert.match(s,/relatedPrice\(model, locale\)/);assert.match(read("lib/related-price.ts"),/USD price unavailable/);});
 
 test('both price charts show values as actual text, independent of SVG sizing',()=>{const s=read('components/models/PriceChart.tsx');assert.equal([...s.matchAll(/<PriceSummary items=\{chartData\}/g)].length,2);assert.match(s,/<dd[^>]*>\{item.label\}<\/dd>/);});
 

@@ -3,31 +3,9 @@ import { absoluteUrl, modelSearchTitle, modelVariantTitle, type FaqItem } from "
 import { modelModified } from "@/lib/model-date";
 import { modelPath } from "@/lib/locale-routing";
 import { categoryCrumb } from "@/lib/model-breadcrumb";
-import { displayManufacturer } from "@/lib/locale";
+import { displayManufacturer, displayModelNameWithoutBrand, displayModelName } from "@/lib/locale";
 
-function additionalProperties(model: any) {
-  const props: { "@type": "PropertyValue"; name: string; value: string }[] = [];
-  const push = (name: string, value: unknown, suffix = "") => {
-    if (value == null || value === "") return;
-    props.push({ "@type": "PropertyValue", name, value: `${value}${suffix}` });
-  };
-  push("공식 주행거리", model.range_official, "km");
-  push("최고 속도", model.max_speed, "km/h");
-  push("정격 출력", model.motor_power_rated, "W");
-  push("최대 출력", model.motor_power_peak, "W");
-  push("배터리", model.battery_wh, "Wh");
-  if (model.nominal_voltage && model.battery_capacity) {
-    push("배터리 상세", `${model.nominal_voltage}V ${model.battery_capacity}Ah`);
-  }
-  push("무게", model.weight, "kg");
-  push("최대 하중", model.max_load, "kg");
-  push("타이어", model.tire_size, "인치");
-  push("브레이크", model.brake_type);
-  push("서스펜션", model.suspension_type);
-  push("출시 연도", model.release_year);
-  if (model.pm_score != null) push("퍼모 스코어", model.pm_score);
-  return props;
-}
+import { modelSpecs } from "@/lib/model-specs";
 
 export function JsonLd({
   model,
@@ -54,7 +32,7 @@ export function JsonLd({
   const crumbs: Array<{ name: string; item: string }> = [
     { name: isEn ? "Home" : "홈", item: homeUrl },
     ...(crumb ? [{ name: crumb.label, item: absoluteUrl(crumb.path) }] : []),
-    { name: model.model_name, item: pageUrl },
+    { name: isEn ? displayModelNameWithoutBrand(model,"en") : displayModelName(model,"ko"), item: pageUrl },
   ];
 
   // Organization/WebSite are emitted once per page by the layout (SiteDocument); this graph only
@@ -83,7 +61,7 @@ export function JsonLd({
       "@type": "Product",
       "@id": productId,
       name: modelTitle,
-      image: model.image_url ? [model.image_url] : undefined,
+      image: typeof model.image_url === "string" && model.image_url && !model.image_url.includes("placeholder") ? [model.image_url] : undefined,
       description: modelSearchTitle(model, isEn ? "en" : "ko"),
       sku: model.slug,
       brand: {
@@ -91,7 +69,7 @@ export function JsonLd({
         name: mfr,
       },
       category: model.category,
-      additionalProperty: additionalProperties(model),
+      additionalProperty: modelSpecs(model, isEn ? "en" : "ko").map(spec=>({"@type":"PropertyValue",name:spec.label,value:spec.value})),
       // No `offers`: Pumo Wiki does not sell these items. The used price band is a reference
       // estimate shown in the page text, not an offer (seller/availability would be untrue).
     },

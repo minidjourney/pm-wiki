@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, DEFAULT_OG_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "이용약관",
   description: "퍼모위키 서비스 이용약관.",
   alternates: { canonical: `${SITE_URL}/terms` },
+  openGraph: {type:"website",locale:"ko_KR",siteName:"퍼모위키",url:`${SITE_URL}/terms`,title:"이용약관 | 퍼모위키",description:"퍼모위키 서비스 이용약관.",images:[DEFAULT_OG_IMAGE]},
+  twitter: {card:"summary_large_image",title:"이용약관 | 퍼모위키",description:"퍼모위키 서비스 이용약관.",images:[DEFAULT_OG_IMAGE.url]},
 };
 
 export default function TermsPage() {

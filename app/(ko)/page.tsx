@@ -4,7 +4,7 @@ import { CategoryTop10 } from "@/components/home/CategoryTop10";
 import { AdSlot } from "@/components/ads/AdSlot";
 import type { Metadata } from "next";
 import type { RankingSignalScores } from "@/types/database";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, DEFAULT_OG_IMAGE } from "@/lib/site";
 import { hreflangLanguages } from "@/lib/locale";
 import { buildHomePayload } from "@/lib/home-payload";
 import { loadHomeCatalog } from "@/lib/catalog";
@@ -19,6 +19,8 @@ export const metadata: Metadata = {
     canonical: SITE_URL,
     languages: hreflangLanguages("/", "/en"),
   },
+  openGraph: {type:"website",locale:"ko_KR",siteName:"퍼모위키",url:SITE_URL,title:"전동킥보드·전기자전거·전동휠 중고 시세·스펙 | 퍼모위키",description:"모델별 중고 시세와 스펙, 알려진 고질병을 비교하세요.",images:[DEFAULT_OG_IMAGE]},
+  twitter: {card:"summary_large_image",title:"전동킥보드·전기자전거·전동휠 중고 시세·스펙 | 퍼모위키",description:"모델별 중고 시세와 스펙, 알려진 고질병을 비교하세요.",images:[DEFAULT_OG_IMAGE.url]},
 };
 
 export const revalidate = 3600;

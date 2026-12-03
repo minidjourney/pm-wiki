@@ -20,9 +20,12 @@ export function formatKrw(n: unknown): string | null {
 export function formatUsd(n: unknown): string | null {
   const x=positiveNumber(n); return x===null||Math.round(x)===0?null:`$${Math.round(x).toLocaleString("en-US")}`;
 }
-function knownDefects(model:any,locale:"ko"|"en") {
-  const values=locale==="en"?pickLocalizedArray(model.chronic_defects_en, model.chronic_defects):model.chronic_defects;
-  return (Array.isArray(values)?values:[]).map(defectText).filter(x=>typeof x==="string"&&x.trim());
+export function knownDefects(model:any,locale:"ko"|"en"):string[] {
+  const clean=(v:unknown):string[]=>(Array.isArray(v)?v:[]).map(defectText).filter((x):x is string=>typeof x==="string"&&!!x.trim()).map(x=>x.trim());
+  const source=clean(model.chronic_defects);
+  if(locale==="ko")return source;
+  const translated=clean(model.chronic_defects_en);
+  return translated.length?translated:source;
 }
 function specValues(model:any,locale:"ko"|"en"):string[] {
   const en=locale==="en", parts:string[]=[];
@@ -133,7 +136,7 @@ export function buildModelFaqs(model: any): FaqItem[] {
 export function buildAnswerCapsule(model:any):string { return modelSummary(model,"ko",false); }
 export function buildModelDescriptionEn(model:any):string { return modelSummary(model,"en",true).slice(0,160); }
 export function buildAnswerCapsuleEn(model:any, displayName:string):string {
-  return modelSummary({...model,model_name:model.model_name||displayName,model_name_en:model.model_name_en||displayName},"en",false);
+  return modelSummary(model.model_name||model.model_name_en||model.slug ? model : {...model,model_name:displayName},"en",false);
 }
 
 export function buildModelFaqsEn(model: any, displayName: string): FaqItem[] {

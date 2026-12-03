@@ -1,3 +1,4 @@
+import { modelSpecs } from "@/lib/model-specs";
 import { ModelInformationNote } from "@/components/models/ModelInformationNote";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/url";
 import type { ReactElement } from "react";
@@ -37,14 +38,14 @@ import { ChecklistAccordion } from "@/components/models/ChecklistAccordion";
 import { JsonLd } from "@/components/models/JsonLd";
 import { ModelFaq } from "@/components/models/ModelFaq";
 import { SimilarModelsRail } from "@/components/models/SimilarModelsRail";
-import { pickSimilarModels } from "@/lib/retention";
-import type { RankingSignalScores } from "@/types/database";
+import { loadRelatedModels } from "@/lib/model-recommendations";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { CoupangPartnersSlot } from "@/components/ads/CoupangPartnersSlot";
 import { CoupangRails } from "@/components/ads/CoupangRails";
 import {
   absoluteUrl,
   modelSearchTitle,
+  knownDefects,
   buildAnswerCapsule,
   buildModelDescription,
   buildModelFaqs,
@@ -123,64 +124,20 @@ export default async function ModelPage({ params }: Props) {
   if (error) throw new Error(`[model page] query failed: ${error.message}`);
   if (!model) notFound();
 
-  const { data: peerRows } = await supabase
-    .from("pm_models")
-    .select("*")
-    .eq("status", "published")
-    .eq("category", model.category);
-  const peers = (peerRows ?? []) as any[];
-  const peerIds = peers.map((p) => p.id as string);
-  const signalsByModelId: Record<string, RankingSignalScores> = {};
-  if (peerIds.length > 0) {
-    const { data: signalRows } = await supabase
-      .from("ranking_signals")
-      .select(
-        "model_id, marketplace_score, demand_score, pv_score, ctr_score, as_bonus, review_score"
-      )
-      .eq("locale", "ko")
-      .in("model_id", peerIds);
-    for (const row of signalRows ?? []) {
-      signalsByModelId[row.model_id] = {
-        marketplace_score: row.marketplace_score,
-        demand_score: row.demand_score,
-        pv_score: row.pv_score,
-        ctr_score: row.ctr_score,
-        as_bonus: row.as_bonus,
-        review_score: row.review_score,
-      };
-    }
-  }
-  const similarModels = pickSimilarModels(model, peers, {
-    locale: "ko",
-    limit: 5,
-    signalsByModelId,
-  });
+  const similarModels = await loadRelatedModels(supabase, model, "ko");
 
   const faqs = buildModelFaqs(model);
   const answerCapsule = buildAnswerCapsule(model);
   const displayName = displayModelName(model, "ko");
   const crumb = categoryCrumb(model.category, "ko");
 
-  const defects = (Array.isArray(model.chronic_defects) ? model.chronic_defects : []) as any[];
+  const defects = knownDefects(model, "ko");
   const checklist = (Array.isArray(model.used_checklist) ? model.used_checklist : []) as any[];
   const pros = (Array.isArray(model.pros) ? model.pros : []) as string[];
   const cons = (Array.isArray(model.cons) ? model.cons : []) as string[];
 
-  const specCards: { label: string; value: string | number; icon: ReactElement }[] = [];
-  if (model.release_year) specCards.push({ label: "출시 연도", value: `${model.release_year}년`, icon: <Calendar className="size-3.5" /> });
-  if (model.max_speed) specCards.push({ label: "최고 속도", value: `${model.max_speed}km/h`, icon: <Timer className="size-3.5" /> });
-  if (model.range_official) specCards.push({ label: "공식 주행거리", value: `${model.range_official}km`, icon: <Gauge className="size-3.5" /> });
-  if (model.motor_power_rated) specCards.push({ label: "정격 출력", value: `${model.motor_power_rated}W`, icon: <Activity className="size-3.5" /> });
-  if (model.motor_power_peak) specCards.push({ label: "최대 출력", value: `${model.motor_power_peak}W`, icon: <Zap className="size-3.5" /> });
-  if (model.battery_wh) specCards.push({ label: "배터리 전력량", value: `${model.battery_wh}Wh`, icon: <Battery className="size-3.5" /> });
-  if (model.nominal_voltage && model.battery_capacity) specCards.push({ label: "배터리 상세", value: `${model.nominal_voltage}V ${model.battery_capacity}Ah`, icon: <Plug className="size-3.5" /> });
-  if (model.charge_time) specCards.push({ label: "충전 소요시간", value: `약 ${model.charge_time}시간`, icon: <Clock className="size-3.5" /> });
-  if (model.max_load) specCards.push({ label: "최대 하중", value: `${model.max_load}kg`, icon: <User className="size-3.5" /> });
-  if (model.weight) specCards.push({ label: "기체 무게", value: `${model.weight}kg`, icon: <Weight className="size-3.5" /> });
-  if (model.tire_size) specCards.push({ label: "타이어 크기", value: `${model.tire_size}인치`, icon: <CircleDashed className="size-3.5" /> });
-  if (model.brake_type) specCards.push({ label: "브레이크", value: model.brake_type, icon: <Octagon className="size-3.5" /> });
-  if (model.suspension_type) specCards.push({ label: "서스펜션", value: model.suspension_type, icon: <Wrench className="size-3.5" /> });
-  if (model.dimensions) specCards.push({ label: "기체 크기", value: model.dimensions, icon: <Ruler className="size-3.5" /> });
+  const icons: Record<string,ReactElement> = {release_year:<Calendar className="size-3.5" />,max_speed:<Timer className="size-3.5" />,range_official:<Gauge className="size-3.5" />,motor_power_rated:<Activity className="size-3.5" />,motor_power_peak:<Zap className="size-3.5" />,battery_wh:<Battery className="size-3.5" />,battery_detail:<Plug className="size-3.5" />,charge_time:<Clock className="size-3.5" />,max_load:<User className="size-3.5" />,weight:<Weight className="size-3.5" />,tire_size:<CircleDashed className="size-3.5" />,brake_type:<Octagon className="size-3.5" />,suspension_type:<Wrench className="size-3.5" />,dimensions:<Ruler className="size-3.5" />};
+  const specCards = modelSpecs(model, "ko").map(spec=>({...spec,icon:icons[spec.key]}));
 
   return (
     <>
@@ -341,12 +298,11 @@ export default async function ModelPage({ params }: Props) {
             </section>
           )}
 
-          {defects.length > 0 && (
+          {defects.length > 0 ? (
             <section className="rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
               <div className="mb-4 flex items-center gap-2"><AlertTriangle className="size-4 text-red-600" /><h2 className="text-base font-semibold text-foreground">고질병 · 주의사항</h2></div>
               <ul className="space-y-3">
-                {defects.map((d: any, i: number) => {
-                  const defectText = typeof d === 'object' && d !== null ? d.issue : d;
+                {defects.map((defectText: string, i: number) => {
                   return (
                     <li key={i} className="rounded-xl border border-red-200/80 bg-red-50/80 p-4 shadow-sm">
                       <div className="flex items-start gap-2">
@@ -358,7 +314,7 @@ export default async function ModelPage({ params }: Props) {
                 })}
               </ul>
             </section>
-          )}
+          ) : (<p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-muted-foreground dark:bg-slate-900">고질병 자료 미확인. 문제가 없다는 뜻은 아닙니다.</p>)}
 
           {checklist.length > 0 && (
             <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">

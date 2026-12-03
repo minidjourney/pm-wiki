@@ -106,12 +106,11 @@ export function EnModelSections({
             </section>
           )}
 
-          {defects.length > 0 && (
+          {defects.length > 0 ? (
             <section className="rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
               <div className="mb-4 flex items-center gap-2"><AlertTriangle className="size-4 text-red-600" /><h2 className="text-base font-semibold text-foreground">{t.knownIssues}</h2></div>
               <ul className="space-y-3">
-                {defects.map((d: any, i: number) => {
-                  const defectText = typeof d === 'object' && d !== null ? d.issue : d;
+                {defects.map((defectText: string, i: number) => {
                   return (
                     <li key={i} className="rounded-xl border border-red-200/80 bg-red-50/80 p-4 shadow-sm">
                       <div className="flex items-start gap-2">
@@ -123,7 +122,7 @@ export function EnModelSections({
                 })}
               </ul>
             </section>
-          )}
+          ) : (<p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-muted-foreground dark:bg-slate-900">Known-issue data unavailable. This does not mean the model is free of defects.</p>)}
 
           {checklist.length > 0 && (
             <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">

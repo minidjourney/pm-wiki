@@ -57,18 +57,7 @@ export function EnModelView({
   return (
     <>
       <JsonLd
-        model={{
-          ...model,
-          model_name: displayName,
-          one_line_summary: oneLineSummary,
-          brake_type: brakeType,
-          suspension_type: suspensionType,
-          chronic_defects: defects,
-          used_checklist: checklist,
-          battery_check_method: batteryCheckMethod,
-          charger_spec: chargerSpec,
-          dimensions,
-        }}
+        model={model}
         faqs={faqs}
         locale="en"
       />

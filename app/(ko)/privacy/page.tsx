@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, DEFAULT_OG_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "개인정보처리방침",
   description: "퍼모위키 개인정보처리방침. 서비스 이용·광고·분석 관련 개인정보 처리 안내.",
   alternates: { canonical: `${SITE_URL}/privacy` },
+  openGraph: {type:"website",locale:"ko_KR",siteName:"퍼모위키",url:`${SITE_URL}/privacy`,title:"개인정보처리방침 | 퍼모위키",description:"퍼모위키 개인정보처리방침. 서비스 이용·광고·분석 관련 개인정보 처리 안내.",images:[DEFAULT_OG_IMAGE]},
+  twitter: {card:"summary_large_image",title:"개인정보처리방침 | 퍼모위키",description:"퍼모위키 개인정보처리방침. 서비스 이용·광고·분석 관련 개인정보 처리 안내.",images:[DEFAULT_OG_IMAGE.url]},
 };
 
 export default function PrivacyPage() {
