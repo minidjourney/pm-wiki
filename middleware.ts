@@ -5,6 +5,7 @@ import {
   type AutoLocaleCode,
 } from "@/lib/locale";
 import { autoLocaleRedirectPath, isSearchCrawler } from "@/lib/locale-routing";
+import { AUTO_LOCALE_REDIRECT_ENABLED } from "@/lib/search-scope";
 
 function shouldSkip(pathname: string): boolean {
   if (pathname.startsWith("/_next")) return true;
@@ -25,6 +26,9 @@ function resolvePreferredLocale(request: NextRequest): AutoLocaleCode | "skip" {
   // Manual LanguageSwitcher preference ALWAYS wins — never override with Accept-Language/geo.
   if (raw === "ko" || raw === "en") return raw;
   if (raw === "ja") return "skip";
+
+  // Korea first: without a saved choice, nobody is moved to another language.
+  if (!AUTO_LOCALE_REDIRECT_ENABLED) return "skip";
 
   // No cookie: crawlers stay on the URL they hit (critical for KO Google indexing).
   if (isSearchCrawler(request.headers.get("user-agent"))) return "skip";

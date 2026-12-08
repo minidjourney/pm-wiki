@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import type { RankingSignalScores } from "@/types/database";
 import { SITE_URL, DEFAULT_OG_IMAGE_EN } from "@/lib/site";
 import { hreflangLanguages } from "@/lib/locale";
+import { ENGLISH_PAGE_ROBOTS } from "@/lib/search-scope";
 import { buildHomePayload } from "@/lib/home-payload";
 import { loadHomeCatalog } from "@/lib/catalog";
 import { ModelIndexNav } from "@/components/models/ModelIndexNav";
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
       "Compare e-kickboards, e-bikes, scooters, and unicycles — used prices, specs, and known issues.",
     images: [DEFAULT_OG_IMAGE_EN],
   },
-  robots: { index: true, follow: true },
+  robots: ENGLISH_PAGE_ROBOTS ?? { index: true, follow: true },
 };
 
 export const revalidate = 3600;

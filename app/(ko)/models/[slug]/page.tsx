@@ -55,7 +55,8 @@ import { displayModelName, hreflangLanguages, shouldShowSubModel } from "@/lib/l
 import { categoryCrumb } from "@/lib/model-breadcrumb";
 import { decodeSlugParam, modelPath } from "@/lib/locale-routing";
 
-export const revalidate = 3600;
+// Model facts change at most daily; a longer window keeps crawler visits from rebuilding pages.
+export const revalidate = 86400;
 
 const getSupabase = () => createStaticClient(
   SUPABASE_URL,

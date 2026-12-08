@@ -41,7 +41,8 @@ import { uiCopy } from "@/lib/ui-copy";
 import { EnModelView } from "./EnModelView";
 import { loadRelatedModels } from "@/lib/model-recommendations";
 
-export const revalidate = 300;
+// Same window as the Korean model page (was 5 minutes, rebuilt on almost every crawler visit).
+export const revalidate = 86400;
 
 const getSupabase = () => createStaticClient(
   SUPABASE_URL,

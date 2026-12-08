@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteDocument, siteMetadata } from "@/components/layout/SiteDocument";
 import { DEFAULT_OG_IMAGE_EN } from "@/lib/site";
+import { ENGLISH_PAGE_ROBOTS } from "@/lib/search-scope";
 
 /**
  * Nested title.template overrides the root Korean "%s | 퍼모위키" for deeper
@@ -23,6 +24,9 @@ export const metadata: Metadata = {
   },
   // Without this, EN pages would inherit the Korean share image from siteMetadata.
   twitter: { card: "summary_large_image", images: [DEFAULT_OG_IMAGE_EN.url] },
+  // Korea first: while English search is off every /en page (and the /en not-found page)
+  // inherits `noindex, follow` from here. Pages below must not set a positive robots.
+  ...(ENGLISH_PAGE_ROBOTS ? { robots: ENGLISH_PAGE_ROBOTS } : {}),
 };
 
 export default function EnglishLayout({

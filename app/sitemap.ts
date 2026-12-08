@@ -5,6 +5,7 @@ import { listGuides } from "@/lib/guides";
 import { SITE_URL } from "@/lib/site";
 import { listPublishedModels, modelSitemapEntries } from "@/lib/published-models";
 import { MODEL_CATEGORIES } from "@/lib/model-index";
+import { inSearchScope } from "@/lib/search-scope";
 
 // Rebuild hourly so newly published models appear without a redeploy. If a
 // rebuild throws, Next keeps serving the last successful sitemap.
@@ -102,5 +103,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Throws on any read problem: a partial sitemap must not be served as a
   // successful one (one unpaged query silently dropped 229 models).
   const models = await listPublishedModels(getSupabase());
-  return [...staticUrls, ...modelSitemapEntries(baseUrl, models)];
+  // English URLs are listed above and by modelSitemapEntries, then dropped here while
+  // English pages are kept out of search (lib/search-scope.ts). One switch brings them back.
+  return [...staticUrls, ...modelSitemapEntries(baseUrl, models)].filter((entry) => inSearchScope(entry.url));
 }

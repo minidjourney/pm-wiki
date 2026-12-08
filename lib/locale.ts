@@ -3,6 +3,7 @@
  */
 
 import { SITE_URL } from "@/lib/site";
+import { ENGLISH_SEARCH_ENABLED } from "@/lib/search-scope";
 import { hasEnglishRoute } from "@/lib/locale-routing";
 import {
   displayManufacturer,
@@ -90,10 +91,17 @@ export function withSearchParams(
   return path;
 }
 
+/**
+ * KO/EN hreflang pair for a page's `alternates.languages`.
+ * While English pages are kept out of search (lib/search-scope.ts) there is no pair to
+ * announce, so this returns undefined and Next.js emits no hreflang links.
+ */
 export function hreflangLanguages(
   koPath: string,
-  enPath: string
-): Record<string, string> {
+  enPath: string,
+  englishEnabled: boolean = ENGLISH_SEARCH_ENABLED
+): Record<string, string> | undefined {
+  if (!englishEnabled) return undefined;
   const ko = koPath.startsWith("http")
     ? koPath
     : `${SITE_URL}${koPath === "/" ? "" : koPath}`;
