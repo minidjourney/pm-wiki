@@ -5,6 +5,15 @@
 
 const DEFAULT_ADSENSE_CLIENT_ID = "ca-pub-5912452512065794";
 
+/**
+ * Master switch for every ad on the site: the AdSense loader (auto ads),
+ * AdSense units and the Coupang Partners slots/rails.
+ * Off since 2026-12-13 (owner decision: remove all ads for now).
+ * Set to true and redeploy to bring them back. ads.txt is not an ad and
+ * stays published either way.
+ */
+export const ADS_ENABLED = false;
+
 export function getAdSenseClientId(): string | null {
   const raw =
     process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim() || DEFAULT_ADSENSE_CLIENT_ID;
@@ -23,7 +32,7 @@ export function getAdSensePublisherId(): string | null {
 }
 
 export function isAdSenseEnabled(): boolean {
-  return Boolean(getAdSenseClientId());
+  return ADS_ENABLED && Boolean(getAdSenseClientId());
 }
 
 export type AdSlotId = "home-mid" | "model-mid" | "model-bottom";

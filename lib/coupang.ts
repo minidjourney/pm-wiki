@@ -1,5 +1,7 @@
 /** Coupang Partners (KO locale only). Public affiliate URLs + required disclosure. */
 
+import { ADS_ENABLED } from "@/lib/ads";
+
 export const COUPANG_DISCLOSURE =
   "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.";
 
@@ -403,6 +405,7 @@ export function pickCoupangOffer(seed?: string): CoupangOffer {
   return list[day % list.length]!;
 }
 
+/** False while the site-wide ad switch (lib/ads ADS_ENABLED) is off. */
 export function isCoupangPartnersEnabled(): boolean {
-  return Boolean(getCoupangTrackingCode() && COUPANG_OFFERS.length > 0);
+  return ADS_ENABLED && Boolean(getCoupangTrackingCode() && COUPANG_OFFERS.length > 0);
 }

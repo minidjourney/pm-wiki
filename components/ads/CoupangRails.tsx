@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CoupangPartnersSlot } from "@/components/ads/CoupangPartnersSlot";
+import { isCoupangPartnersEnabled } from "@/lib/coupang";
 
 type Props = {
   /** Stable seed (model slug / guide id) — A/B first-assign / SSR fallback only. */
@@ -30,9 +31,11 @@ export function CoupangRails({
   seed,
   children,
   contentMaxClassName = "max-w-2xl",
-  showRails = true,
+  showRails: showRailsProp = true,
   className,
 }: Props) {
+  // No rails (and no empty gutters) while ads are switched off.
+  const showRails = showRailsProp && isCoupangPartnersEnabled();
   return (
     <div
       className={`mx-auto flex w-full max-w-[78rem] justify-center gap-4 px-2 sm:px-4 ${

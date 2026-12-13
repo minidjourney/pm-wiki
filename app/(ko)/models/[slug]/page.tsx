@@ -42,6 +42,7 @@ import { loadRelatedModels } from "@/lib/model-recommendations";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { CoupangPartnersSlot } from "@/components/ads/CoupangPartnersSlot";
 import { CoupangRails } from "@/components/ads/CoupangRails";
+import { isCoupangPartnersEnabled } from "@/lib/coupang";
 import {
   absoluteUrl,
   modelSearchTitle,
@@ -224,9 +225,11 @@ export default async function ModelPage({ params }: Props) {
               <h2 className="text-base font-semibold text-foreground">시세 분석</h2>
             </div>
             <PriceChart originalPrice={model.original_price} usedPriceMin={model.used_price_min} usedPriceMax={model.used_price_max} />
-            <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <CoupangPartnersSlot seed={slug} placement="inline" variant="embedded" />
-            </div>
+            {isCoupangPartnersEnabled() ? (
+              <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <CoupangPartnersSlot seed={slug} placement="inline" variant="embedded" />
+              </div>
+            ) : null}
           </section>
 
           <AdSlot slot="model-mid" className="min-h-[90px] w-full overflow-hidden rounded-xl" />

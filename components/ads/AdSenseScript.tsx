@@ -1,11 +1,13 @@
 import Script from "next/script";
-import { getAdSenseClientId } from "@/lib/ads";
+import { getAdSenseClientId, isAdSenseEnabled } from "@/lib/ads";
 
 /**
  * Root-layout only: beforeInteractive injects a real <script> into initial HTML
  * so AdSense ownership crawlers can see the client id without running JS.
+ * Renders nothing while ads are switched off (lib/ads ADS_ENABLED).
  */
 export function AdSenseScript() {
+  if (!isAdSenseEnabled()) return null;
   const client = getAdSenseClientId();
   if (!client) return null;
 

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import {
   getAdSenseClientId,
   getAdSlotUnitId,
+  isAdSenseEnabled,
   type AdSlotId,
 } from "@/lib/ads";
 
@@ -21,10 +22,10 @@ interface AdSlotProps {
 
 /**
  * Renders an AdSense unit when client + slot env vars are set.
- * Without env, renders nothing (safe for staging).
+ * Without env, or while ads are switched off (lib/ads ADS_ENABLED), renders nothing.
  */
 export function AdSlot({ slot, className, format = "auto" }: AdSlotProps) {
-  const client = getAdSenseClientId();
+  const client = isAdSenseEnabled() ? getAdSenseClientId() : null;
   const unitId = getAdSlotUnitId(slot);
   const pushed = useRef(false);
 
