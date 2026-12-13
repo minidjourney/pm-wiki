@@ -15,7 +15,11 @@ export function modelSpecs(model: Record<string,any>, locale:"ko"|"en") {
   number("motor_power_peak","최대 출력","Peak power","W");
   number("battery_wh","배터리 전력량","Battery energy","Wh");
   const v=positiveNumber(model.nominal_voltage),ah=positiveNumber(model.battery_capacity);
+  // One card under one key (the pages attach its icon by key). When only one of the two is
+  // known it is still shown, under a label that names it; the other is never derived.
   if(v!==null&&ah!==null)add("battery_detail",en?"Battery details":"배터리 상세",`${v}V ${ah}Ah`);
+  else if(ah!==null)add("battery_detail",en?"Battery capacity":"배터리 용량",`${ah}Ah`);
+  else if(v!==null)add("battery_detail",en?"Battery voltage":"배터리 전압",`${v}V`);
   number("charge_time","충전 소요시간","Charging time",en?" hr":"시간",en?"Approx. ":"약 ");
   number("max_load","최대 하중","Maximum load","kg");
   number("weight","기체 무게","Weight","kg");

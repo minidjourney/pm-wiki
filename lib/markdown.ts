@@ -39,12 +39,6 @@ export function markdownToHtml(
     text = text.replace(/^#\s+.+(?:\n+|$)/, "");
   }
 
-  // fenced code
-  text = text.replace(/```[\w-]*\n([\s\S]*?)```/g, (_m, code: string) => {
-    const escaped = escapeHtml(code.replace(/\n$/, ""));
-    return `<pre class="overflow-x-auto rounded-lg bg-slate-900 p-4 text-sm text-slate-100"><code>${escaped}</code></pre>`;
-  });
-
   const lines = text.split("\n");
   const out: string[] = [];
   let i = 0;
@@ -118,6 +112,24 @@ export function markdownToHtml(
 
   while (i < lines.length) {
     const line = lines[i];
+
+    // Fenced code is taken as one block here. (It used to be turned into <pre> before this
+    // loop; the loop then escaped that markup and printed it as paragraph text.)
+    if (/^```[\w-]*\s*$/.test(line)) {
+      if (inTable) flushTable();
+      closeLists();
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      i += 1; // closing fence, or the end of the text when it is missing
+      out.push(
+        `<pre class="overflow-x-auto rounded-lg bg-slate-900 p-4 text-sm text-slate-100"><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`
+      );
+      continue;
+    }
 
     if (line.startsWith("|")) {
       closeLists();

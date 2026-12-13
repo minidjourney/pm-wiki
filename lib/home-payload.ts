@@ -13,6 +13,8 @@ export type ModelCardData = Pick<
   | "model_name_en"
   | "sub_model"
   | "original_price"
+  | "used_price_min"
+  | "used_price_max"
   | "used_price_min_usd"
   | "used_price_max_usd"
   | "original_price_usd"
@@ -37,6 +39,8 @@ export function toModelCard(model: PmModel): ModelCardData {
     model_name_en: model.model_name_en,
     sub_model: model.sub_model,
     original_price: model.original_price,
+    used_price_min: model.used_price_min,
+    used_price_max: model.used_price_max,
     used_price_min_usd: model.used_price_min_usd,
     used_price_max_usd: model.used_price_max_usd,
     original_price_usd: model.original_price_usd,

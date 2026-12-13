@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SearchParamsSync } from "@/components/layout/SearchParamsSync";
 import { Check, ChevronDown, Globe } from "lucide-react";
@@ -41,8 +40,12 @@ function LocaleLink({
 }) {
   const meta = localeMeta(code);
   const href = withSearchParams(hrefForLocale(code, pathname), searchParams);
+  // A plain anchor on purpose. With next/link the router fetched the other language's first
+  // screen ahead of the click, while the previous choice was still saved; the middleware answered
+  // with a redirect back and the click replayed it, so the screen did not change. Each language
+  // has its own root layout, so this was a full page load already.
   return (
-    <Link
+    <a
       href={href}
       hrefLang={code}
       lang={code}
@@ -51,9 +54,14 @@ function LocaleLink({
       title={code === "ja" ? `${meta.label} — Coming soon` : meta.label}
       className={className}
       onClick={() => setLocaleCookie(code)}
+      // Middle-click opens the link in a new tab, so the choice is stored for it too. Other
+      // auxiliary buttons (a right-click only opens the context menu) must not change it.
+      onAuxClick={(event) => {
+        if (event.button === 1) setLocaleCookie(code);
+      }}
     >
       {children}
-    </Link>
+    </a>
   );
 }
 

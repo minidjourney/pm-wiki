@@ -18,12 +18,7 @@ import { useCompareStore, MAX_COMPARE_COUNT } from "@/store/useCompareStore";
 import { uiCopy } from "@/lib/ui-copy";
 import { validPriceBand, formatUsd as displayUsd } from "@/lib/seo";
 import { modelPath } from "@/lib/locale-routing";
-
-function formatPriceKrw(value: number | null) {
-  if (value == null || value === 0) return "가격 정보 없음";
-  if (value >= 10000) return `${(value / 10000).toFixed(0)}만 원`;
-  return `${value.toLocaleString()}원`;
-}
+import { koCardPrice } from "@/lib/card-price";
 
 function formatUsd(n: number) {
   return `$${Math.round(n).toLocaleString("en-US")}`;
@@ -68,7 +63,8 @@ export function ModelCard({ model, rank }: ModelCardProps) {
     (CATEGORY_LABELS[locale] ?? CATEGORY_LABELS.ko)[model.category] ??
     model.category;
   const modelHref = modelPath(model.slug, locale === "en" ? "en" : "ko");
-  const hasPrice = model.original_price != null && model.original_price > 0;
+  // List price, else the used-price band (see lib/card-price.ts). English cards use USD below.
+  const koPrice = isEn ? null : koCardPrice(model);
   const hasRange = model.range_official != null && model.range_official > 0;
   const hasWeight = model.weight != null && model.weight > 0;
   const hasPowerOrSpeed =
@@ -198,11 +194,11 @@ export function ModelCard({ model, rank }: ModelCardProps) {
             </div>
           );
         })()
-      ) : hasPrice ? (
+      ) : koPrice ? (
         <div className="pointer-events-none relative z-10 mb-2.5 rounded-lg bg-blue-50 px-3 py-1.5 dark:bg-blue-950/30 sm:py-2">
-          <p className="text-[11px] text-muted-foreground">신품가</p>
+          <p className="text-[11px] text-muted-foreground">{koPrice.label}</p>
           <p className="text-base font-bold text-blue-600 sm:text-lg dark:text-blue-400">
-            {formatPriceKrw(model.original_price)}
+            {koPrice.value}
           </p>
         </div>
       ) : (

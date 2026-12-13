@@ -99,7 +99,7 @@ const ko: UiCopy = {
   caution: "주의",
   checklist: "현장 직거래 체크리스트",
   faq: "자주 묻는 질문",
-  findListings: "🔍 실시간 중고 매물 찾아보기",
+  findListings: "실시간 중고 매물 찾아보기",
   findListingsHint: (modelName) =>
     `클릭 시 해당 플랫폼에서 "${modelName}" 검색 결과로 이동합니다.`,
   checklistItem: (n) => `체크리스트 항목 ${n}`,
@@ -178,7 +178,7 @@ const en: UiCopy = {
   caution: "Caution",
   checklist: "In-person checklist",
   faq: "FAQ",
-  findListings: "🔍 Find used listings",
+  findListings: "Find used listings",
   findListingsHint: (modelName) =>
     `Opens eBay and Facebook Marketplace search results for "${modelName}".`,
   checklistItem: (n) => `Checklist item ${n}`,
@@ -258,7 +258,7 @@ const ja: UiCopy = {
   caution: "注意",
   checklist: "対面取引チェックリスト",
   faq: "よくある質問",
-  findListings: "🔍 中古出品を探す",
+  findListings: "中古出品を探す",
   findListingsHint: (modelName) =>
     `各韓国マーケットで「${modelName}」の検索結果を開きます。`,
   checklistItem: (n) => `チェック項目 ${n}`,

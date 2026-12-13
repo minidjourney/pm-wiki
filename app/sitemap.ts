@@ -103,6 +103,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Throws on any read problem: a partial sitemap must not be served as a
   // successful one (one unpaged query silently dropped 229 models).
   const models = await listPublishedModels(getSupabase());
+  // A read that "succeeds" with zero rows is refused like a failed one (same rule as the RSS feed
+  // and the model lists): the catalogue is never legitimately empty, and a sitemap rebuilt without
+  // models would replace the good one until the next successful rebuild.
+  if (models.length === 0) throw new Error("[sitemap] no published models; refusing to build a sitemap without models");
   // English URLs are listed above and by modelSitemapEntries, then dropped here while
   // English pages are kept out of search (lib/search-scope.ts). One switch brings them back.
   return [...staticUrls, ...modelSitemapEntries(baseUrl, models)].filter((entry) => inSearchScope(entry.url));

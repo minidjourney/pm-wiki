@@ -1,0 +1,132 @@
+[
+ {
+  "tag": "main",
+  "props": {
+   "className": "mx-auto min-h-[60vh] max-w-6xl px-4 py-12"
+  },
+  "children": [
+   {
+    "tag": "div",
+    "props": {
+     "className": "rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900"
+    },
+    "children": [
+     {
+      "tag": "p",
+      "props": {
+       "className": "text-sm font-medium text-muted-foreground"
+      },
+      "children": [
+       "404"
+      ]
+     },
+     {
+      "tag": "h1",
+      "props": {
+       "className": "mt-1 text-xl font-bold text-foreground"
+      },
+      "children": [
+       "페이지를 찾을 수 없습니다"
+      ]
+     },
+     {
+      "tag": "p",
+      "props": {
+       "className": "mt-2 text-sm text-muted-foreground"
+      },
+      "children": [
+       "주소가 바뀌었거나 삭제된 페이지입니다. 위쪽 돋보기로 모델명을 검색하거나 아래에서 다시 찾아보세요."
+      ]
+     },
+     {
+      "tag": "div",
+      "props": {
+       "className": "mt-5 flex flex-wrap items-center justify-center gap-2"
+      },
+      "children": [
+       {
+        "tag": "a",
+        "props": {
+         "className": "inline-flex min-h-11 items-center rounded-full bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700",
+         "href": "/"
+        },
+        "children": [
+         "홈으로"
+        ]
+       },
+       {
+        "tag": "a",
+        "props": {
+         "className": "inline-flex min-h-11 items-center rounded-full border border-slate-200 px-5 text-sm font-medium text-foreground transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800",
+         "href": "/models"
+        },
+        "children": [
+         "전체 모델 목록"
+        ]
+       },
+       {
+        "tag": "a",
+        "props": {
+         "className": "inline-flex min-h-11 items-center rounded-full border border-slate-200 px-5 text-sm font-medium text-foreground transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800",
+         "href": "/guides"
+        },
+        "children": [
+         "구매 가이드"
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "nav",
+      "props": {
+       "aria-label": "종류별 모델",
+       "className": "mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm"
+      },
+      "children": [
+       {
+        "tag": "a",
+        "props": {
+         "className": "inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground",
+         "href": "/categories/kickboard"
+        },
+        "children": [
+         "전동킥보드"
+        ]
+       },
+       {
+        "tag": "a",
+        "props": {
+         "className": "inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground",
+         "href": "/categories/ebike"
+        },
+        "children": [
+         "전기자전거"
+        ]
+       },
+       {
+        "tag": "a",
+        "props": {
+         "className": "inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground",
+         "href": "/categories/scooter"
+        },
+        "children": [
+         "전동스쿠터"
+        ]
+       },
+       {
+        "tag": "a",
+        "props": {
+         "className": "inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground",
+         "href": "/categories/unicycle"
+        },
+        "children": [
+         "전동 외발휠"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

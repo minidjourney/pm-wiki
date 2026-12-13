@@ -144,7 +144,27 @@ export function interestScore(
   if (opts?.signal) {
     const fromSignals = scoreFromRankingSignals(opts.signal, locale);
     // Signaled models outrank proxy until scores are calibrated.
-    if (fromSignals != null) return 1000 + fromSignals;
+    if (fromSignals != null) return SIGNALED_LEAD + fromSignals;
+  }
+  return interestScoreProxy(m, locale);
+}
+
+/** Lead given to models that have ranking signals in TOP lists (see interestScore). */
+const SIGNALED_LEAD = 1000;
+
+/**
+ * The same popularity inputs without the TOP-list lead, for use as a tie-breaker.
+ * Carried into the similarity sum, the lead (1000 x 0.15 = 150) outweighed every
+ * similarity term (95 at most), so each page recommended the same few signaled models.
+ */
+function popularityScore(
+  m: PmModel,
+  locale: LocaleCode,
+  opts?: InterestScoreOpts
+): number {
+  if (opts?.signal) {
+    const fromSignals = scoreFromRankingSignals(opts.signal, locale);
+    if (fromSignals != null) return fromSignals;
   }
   return interestScoreProxy(m, locale);
 }
@@ -203,7 +223,7 @@ export function pickSimilarModels(
     }
     if (model.manufacturer === current.manufacturer) score += 5;
     score +=
-      interestScore(model, locale, { signal: signals?.[model.id] }) * 0.15;
+      popularityScore(model, locale, { signal: signals?.[model.id] }) * 0.15;
     return { model, score };
   });
 
