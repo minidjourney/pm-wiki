@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/url";
 import { RSS_MAX_ITEMS } from "@/lib/rss-xml";
 import { RSS_BLOG_SELECT, RSS_MODEL_SELECT, buildRssFeedXml } from "@/lib/rss-items";
+import { BLOG_LISTED } from "@/lib/search-scope";
 
 // Rebuild hourly, same cadence as sitemap.ts. A read error must throw: Next then
 // keeps serving the last successful feed. An empty or partial feed must never be
@@ -23,12 +24,18 @@ export async function GET() {
     .limit(RSS_MAX_ITEMS);
   if (modelError) throw new Error(`[rss] model query failed: ${modelError.message}`);
 
-  const { data: posts, error: blogError } = await supabase
-    .from("blog_posts")
-    .select(RSS_BLOG_SELECT)
-    .order("created_at", { ascending: false, nullsFirst: false })
-    .limit(RSS_MAX_ITEMS);
-  if (blogError) throw new Error(`[rss] blog query failed: ${blogError.message}`);
+  // While the blog is unlisted (lib/search-scope.ts BLOG_LISTED) its posts are not offered here
+  // either: no read, no item. When listed, a read error still throws like the model read.
+  let posts: unknown = [];
+  if (BLOG_LISTED) {
+    const { data, error: blogError } = await supabase
+      .from("blog_posts")
+      .select(RSS_BLOG_SELECT)
+      .order("created_at", { ascending: false, nullsFirst: false })
+      .limit(RSS_MAX_ITEMS);
+    if (blogError) throw new Error(`[rss] blog query failed: ${blogError.message}`);
+    posts = data;
+  }
 
   return new Response(buildRssFeedXml(models, posts, new Date()), {
     headers: {

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import type { BlogPost } from "@/types/database";
 import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/site";
+import { BLOG_PAGE_ROBOTS } from "@/lib/search-scope";
 
 export const revalidate = 3600;
 
@@ -25,6 +26,8 @@ export const metadata = {
     images: [DEFAULT_OG_IMAGE],
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
+  // Kept out of search while the blog is unlisted (lib/search-scope.ts BLOG_LISTED).
+  ...(BLOG_PAGE_ROBOTS ? { robots: BLOG_PAGE_ROBOTS } : {}),
 };
 
 export default async function BlogListPage() {

@@ -109,5 +109,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (models.length === 0) throw new Error("[sitemap] no published models; refusing to build a sitemap without models");
   // English URLs are listed above and by modelSitemapEntries, then dropped here while
   // English pages are kept out of search (lib/search-scope.ts). One switch brings them back.
+  // The same filter drops /blog while the blog is unlisted (BLOG_LISTED in the same file).
   return [...staticUrls, ...modelSitemapEntries(baseUrl, models)].filter((entry) => inSearchScope(entry.url));
 }

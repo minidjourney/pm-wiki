@@ -203,9 +203,10 @@ test("English home and English layout metadata end up noindex, follow; canonical
 test("the word `robots` appears only where a page is meant to be kept out of search", () => {
   const word = (rel) => (code(rel).match(/\brobots\b/g) || []).length;
   const expected = {
-    // Korean: only the four known noindex cases.
+    // Korean: the four known noindex cases, plus the switch-controlled blog (BLOG_LISTED).
     "app/(ko)/models/[slug]/page.tsx": 1, // missing model
-    "app/(ko)/blog/[slug]/page.tsx": 1, // missing post
+    "app/(ko)/blog/page.tsx": 1, // blog list while unlisted
+    "app/(ko)/blog/[slug]/page.tsx": 2, // missing post + post while unlisted
     "app/(ko)/categories/[category]/page.tsx": 1, // empty category
     "app/(ko)/compare/page.tsx": 1, // per-visitor comparison
     // English: the layout, the home (switch-controlled) and the same error/utility cases.

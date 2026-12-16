@@ -23,9 +23,31 @@ export const ENGLISH_PAGE_ROBOTS: { index: false; follow: true } | undefined =
  */
 export const AUTO_LOCALE_REDIRECT_ENABLED: boolean = false;
 
+/**
+ * Blog listing switch (owner decision 2026-12-16).
+ *
+ * The blog holds one thin post (three sentences, a list image that fails to load, spec cards
+ * that never render). While BLOG_LISTED is false the blog opens by address only:
+ *   - /blog and every /blog/<slug> answer `noindex, follow` (app/(ko)/blog/page.tsx, [slug]/page.tsx),
+ *   - /blog is not listed in the sitemap (app/sitemap.ts, through inSearchScope),
+ *   - posts are not offered in the RSS feed (app/rss.xml/route.ts),
+ *   - the footer has no blog link (components/layout/SiteFooter.tsx).
+ * Set it to true to bring all four back.
+ */
+export const BLOG_LISTED: boolean = false;
+
+/** Robots for blog pages. `undefined` means "no robots tag" (indexable by default). */
+export const BLOG_PAGE_ROBOTS: { index: false; follow: true } | undefined =
+  BLOG_LISTED ? undefined : { index: false, follow: true };
+
 /** True for the English home and anything below `/en/`. */
 export function isEnglishPath(pathname: string): boolean {
   return pathname === "/en" || pathname.startsWith("/en/");
+}
+
+/** True for the blog list and anything below `/blog/`. */
+export function isBlogPath(pathname: string): boolean {
+  return pathname === "/blog" || pathname.startsWith("/blog/");
 }
 
 /**
@@ -34,14 +56,16 @@ export function isEnglishPath(pathname: string): boolean {
  */
 export function inSearchScope(
   url: string,
-  englishEnabled: boolean = ENGLISH_SEARCH_ENABLED
+  englishEnabled: boolean = ENGLISH_SEARCH_ENABLED,
+  blogListed: boolean = BLOG_LISTED
 ): boolean {
-  if (englishEnabled) return true;
   let pathname = url;
   try {
     pathname = new URL(url).pathname;
   } catch {
     // Not an absolute URL: judge the value as a path.
   }
-  return !isEnglishPath(pathname);
+  if (!englishEnabled && isEnglishPath(pathname)) return false;
+  if (!blogListed && isBlogPath(pathname)) return false;
+  return true;
 }

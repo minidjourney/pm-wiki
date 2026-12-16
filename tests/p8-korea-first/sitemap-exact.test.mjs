@@ -20,15 +20,15 @@ const BASE = "https://www.pmwiki.kr";
 const { default: sitemap } = await import(srcUrl("app/sitemap.ts"));
 const { listGuides } = await import(srcUrl("lib/guides.ts"));
 const { MODEL_CATEGORIES } = await import(srcUrl("lib/model-index.ts"));
-const { isEnglishPath } = await import(srcUrl("lib/search-scope.ts"));
+const { isEnglishPath, isBlogPath } = await import(srcUrl("lib/search-scope.ts"));
 
 test("the sitemap is exactly the Korean set: static pages, categories, guides and every model", async () => {
   const entries = await sitemap();
   const urls = entries.map((e) => e.url);
+  // No /blog: the blog is unlisted (lib/search-scope.ts BLOG_LISTED, owner decision 2026-12-16).
   const expected = [
     BASE,
     `${BASE}/guides`,
-    `${BASE}/blog`,
     `${BASE}/models`,
     ...MODEL_CATEGORIES.map((c) => `${BASE}/categories/${c}`),
     `${BASE}/privacy`,
@@ -41,6 +41,7 @@ test("the sitemap is exactly the Korean set: static pages, categories, guides an
   assert.deepEqual([...urls].sort(), [...expected].sort());
   assert.equal(new Set(urls).size, urls.length, "no duplicate URL");
   for (const u of urls) assert.equal(isEnglishPath(new URL(u).pathname), false, u);
+  for (const u of urls) assert.equal(isBlogPath(new URL(u).pathname), false, u);
   // Models whose slug merely starts with "en" are Korean pages and must stay listed.
   for (const s of ["en", "en-route", "english-model"]) assert.ok(urls.includes(`${BASE}/models/${s}`), s);
 });

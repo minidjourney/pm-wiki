@@ -8,6 +8,7 @@ import { createClient as createStaticClient } from "@supabase/supabase-js";
 import { absoluteUrl } from "@/lib/seo";
 import { DEFAULT_OG_IMAGE } from "@/lib/site";
 import { decodeSlugParam } from "@/lib/locale-routing";
+import { BLOG_PAGE_ROBOTS } from "@/lib/search-scope";
 
 export const revalidate = 3600;
 
@@ -43,6 +44,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: [DEFAULT_OG_IMAGE],
     },
     twitter: { card: "summary_large_image", title, description: title, images: [DEFAULT_OG_IMAGE.url] },
+    // Kept out of search while the blog is unlisted (lib/search-scope.ts BLOG_LISTED).
+    ...(BLOG_PAGE_ROBOTS ? { robots: BLOG_PAGE_ROBOTS } : {}),
   };
 }
 

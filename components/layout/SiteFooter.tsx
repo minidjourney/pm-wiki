@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CATEGORY_LABELS, getLocaleFromPath } from "@/lib/locale";
 import { uiCopy } from "@/lib/ui-copy";
+import { BLOG_LISTED } from "@/lib/search-scope";
 
 // Same keys and order as MODEL_CATEGORIES in lib/model-index.ts (kept inline so this
 // client component does not pull the server-side index code into the browser bundle).
@@ -54,9 +55,12 @@ export function SiteFooter() {
           <Link href="/terms" className="inline-flex min-h-11 items-center hover:text-foreground">
             {t.terms}
           </Link>
-          <Link href="/blog" className="inline-flex min-h-11 items-center hover:text-foreground">
-            {t.blog}
-          </Link>
+          {/* No blog link while the blog is unlisted (lib/search-scope.ts BLOG_LISTED). */}
+          {BLOG_LISTED && (
+            <Link href="/blog" className="inline-flex min-h-11 items-center hover:text-foreground">
+              {t.blog}
+            </Link>
+          )}
         </nav>
       </div>
     </footer>
