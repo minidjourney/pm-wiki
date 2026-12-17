@@ -569,45 +569,69 @@ test("hub pages keep their last good copy on a failed read; only the model page 
   }
   const source = code("lib/hub-source.ts");
   assert.match(source, /revalidate: 3600/);
-  assert.match(source, /loadHub\(\)\.catch\(\(\) => null\)/);
+  assert.match(source, /loadHubForModelPages\(\)\.catch\(\(\) => null\)/);
   // A failed read is never kept in the in-process copy.
   assert.match(source, /rows\.catch\(\(\) => \{\s*if \(memo\?\.rows === rows\) memo = null;\s*\}\);/);
-  assert.match(source, /clearTimeout\(timer\)/);
 });
 
 // ---- hub source, run for real (stubbed framework and database) ----
-function mountHubSource(read) {
+// The framework's cached read is replaced by one that notes every use (which copy, with what life):
+// a cached read with a shorter life than the page shortens the life of the page that makes it.
+// It works in the framework's order: the key is made first (asynchronously), then the life is
+// registered with the page being built, then the stored copy is looked up, then the function runs.
+// One key can be made to fail (while its key is made, or at the lookup) or to hang at the lookup.
+// What the function returns is then stored (`writes`); a function that fails stores nothing.
+function mountHubSource(read, { failingKey = null, failAt = "lookup", hangingKey = null } = {}) {
   let reads = 0;
+  const uses = [];
+  const writes = [];
   const mod = compileTsx("lib/hub-source.ts", {
     react: { cache: (fn) => fn },
-    "next/cache": { unstable_cache: (fn) => fn },
+    "next/cache": {
+      unstable_cache: (fn, keyParts, options) => async (...args) => {
+        const key = keyParts.join("|");
+        await new Promise((resolve) => setImmediate(resolve));
+        if (key === failingKey && failAt === "key") throw new Error("key failed");
+        uses.push({ key, life: options.revalidate });
+        if (key === hangingKey) await new Promise(() => {});
+        if (key === failingKey) throw new Error("cache down");
+        const result = await fn(...args);
+        writes.push(key);
+        return result;
+      },
+    },
     "@/lib/supabase/server": { createClient: async () => ({}) },
     "@/lib/hub-reader": { loadHubCatalog: () => { reads += 1; return read(reads); } },
   });
-  return { ...mod, reads: () => reads };
+  return { ...mod, reads: () => reads, uses: () => uses.map((u) => `${u.key} ${u.life}`), lives: () => uses.map((u) => u.life), writes: () => [...writes] };
 }
+const HOURLY_COPY = "pmwiki-hub-catalog-v1 3600";
+const DAILY_COPY = "pmwiki-hub-catalog-v1|model-pages 86400";
+const REBUILD_SOON = "pmwiki-hub-optional-retry-v2 300";
+const pageLife = (rel) => Number(code(rel).match(/export const revalidate = (\d+);/)[1]);
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+const settle = async () => { for (let i = 0; i < 6; i += 1) await flush(); };
 
 test("optional hub read: gives up after its time budget instead of holding the model page", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const hanging = mountHubSource(() => new Promise(() => {}));
   let settled = "pending";
   hanging.loadHubOptional().then((value) => { settled = value; });
-  await flush();
+  await settle();
   t.mock.timers.tick(2499);
-  await flush();
+  await settle();
   assert.equal(settled, "pending", "still inside the 2.5 s budget");
   t.mock.timers.tick(1);
-  await flush();
+  await settle();
   // Checked without awaiting the call: a longer budget must fail this test, not hang it.
   assert.equal(settled, null, "gave up at 2.5 s");
   // An explicit budget is honoured too, and a read that answers in time is returned.
   const short = mountHubSource(() => new Promise(() => {}));
   let quick = "pending";
   short.loadHubOptional(50).then((value) => { quick = value; });
-  await flush();
+  await settle();
   t.mock.timers.tick(50);
-  await flush();
+  await settle();
   assert.equal(quick, null);
   const rows = [{ slug: "a" }];
   assert.deepEqual(await mountHubSource(async () => rows).loadHubOptional(), rows);
@@ -616,27 +640,173 @@ test("optional hub read: gives up after its time budget instead of holding the m
 test("hub read: a failure is never kept, a success is shared for ten minutes and then read again", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
   const rows = [{ slug: "a" }];
-  // First read fails, the next one works.
+  // First read fails, the next one works: each copy forgets its own failed read.
   const flaky = mountHubSource(async (n) => { if (n === 1) throw new Error("down"); return rows; });
   assert.equal(await flaky.loadHubOptional(), null, "the optional read hides the failure");
   await flush();
-  assert.deepEqual(await flaky.loadHub(), rows, "the failed read was not remembered");
+  assert.deepEqual(await flaky.loadHubOptional(), rows, "the failed read was not remembered");
   assert.equal(flaky.reads(), 2);
+  const flakyHub = mountHubSource(async (n) => { if (n === 1) throw new Error("down"); return rows; });
   // The throwing read really throws (hub pages then keep their last good copy).
-  const down = mountHubSource(async () => { throw new Error("down"); });
-  await assert.rejects(() => down.loadHub(), /down/);
-  // One read serves a burst; after ten minutes the list is read again.
+  await assert.rejects(() => flakyHub.loadHub(), /down/);
+  await flush();
+  assert.deepEqual(await flakyHub.loadHub(), rows, "the failed read was not remembered");
+  assert.equal(flakyHub.reads(), 2);
+  // One read per copy serves a burst; after ten minutes each copy is looked up again.
   const steady = mountHubSource(async () => rows);
   await steady.loadHub();
   await steady.loadHub();
-  await steady.loadHubOptional();
   assert.equal(steady.reads(), 1);
+  await steady.loadHubOptional();
+  await steady.loadHubOptional();
+  assert.equal(steady.reads(), 2, "the model pages' copy is its own lookup, shared by the burst");
   t.mock.timers.tick(10 * 60 * 1000);
   await steady.loadHub();
-  assert.equal(steady.reads(), 1, "exactly ten minutes is still fresh");
+  await steady.loadHubOptional();
+  assert.equal(steady.reads(), 2, "exactly ten minutes is still fresh");
   t.mock.timers.tick(1);
   await steady.loadHub();
-  assert.equal(steady.reads(), 2);
+  assert.equal(steady.reads(), 3);
+  await steady.loadHubOptional();
+  assert.equal(steady.reads(), 4);
+});
+
+test("page life: a model page reads a copy that lives as long as the page; hub pages read the hourly copy", async () => {
+  const rows = [{ slug: "a" }];
+  const modelPageLife = pageLife("app/(ko)/models/[slug]/page.tsx");
+  assert.equal(modelPageLife, 86400, "model pages are kept for a day");
+  // A model page that gets its rows makes no cached read shorter than its own life, so it stays a day.
+  const model = mountHubSource(async () => rows);
+  assert.deepEqual(await model.loadHubOptional(), rows);
+  assert.deepEqual(model.uses(), [DAILY_COPY]);
+  assert.equal(Math.min(...model.lives()), modelPageLife);
+  // Hub pages rebuild hourly and read the hourly copy, never the day-old one.
+  const hub = mountHubSource(async () => rows);
+  assert.deepEqual(await hub.loadHub(), rows);
+  assert.deepEqual(hub.uses(), [HOURLY_COPY]);
+  for (const rel of ["app/(ko)/page.tsx", "app/(ko)/brands/[brand]/page.tsx", "app/(ko)/categories/[category]/page.tsx"]) assert.equal(pageLife(rel), 3600, rel);
+  // Two separate copies: neither path is served from the other's in-process copy, in either order.
+  const both = mountHubSource(async () => rows);
+  await both.loadHub();
+  await both.loadHubOptional();
+  assert.deepEqual(both.uses(), [HOURLY_COPY, DAILY_COPY]);
+  const reversed = mountHubSource(async () => rows);
+  await reversed.loadHubOptional();
+  await reversed.loadHub();
+  assert.deepEqual(reversed.uses(), [DAILY_COPY, HOURLY_COPY]);
+  assert.equal(reversed.reads(), 2);
+});
+
+test("page life: a model page built without the optional blocks is rebuilt in five minutes, not kept for its day", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  // The read does not answer in time: nothing is asked before the budget ends. When the call
+  // returns, the short life is already registered (the page may finish right after it returns).
+  const late = mountHubSource(() => new Promise(() => {}));
+  let settled = "pending";
+  let usesAtReturn = null;
+  late.loadHubOptional().then((value) => { settled = value; usesAtReturn = late.uses(); });
+  await settle();
+  t.mock.timers.tick(2499);
+  await settle();
+  assert.deepEqual(late.uses(), [DAILY_COPY], "still waiting: the page has not been given a short life");
+  t.mock.timers.tick(1);
+  await settle();
+  assert.equal(settled, null);
+  assert.deepEqual(usesAtReturn, [DAILY_COPY, REBUILD_SOON]);
+  // The read fails: same short life, again registered before the call returns.
+  const down = mountHubSource(async () => { throw new Error("down"); });
+  let downUses = null;
+  assert.equal(await down.loadHubOptional().then((value) => { downUses = down.uses(); return value; }), null);
+  assert.deepEqual(downUses, [DAILY_COPY, REBUILD_SOON]);
+  // The read answers (even with no rows at all): the page keeps its day.
+  const fine = mountHubSource(async () => []);
+  assert.deepEqual(await fine.loadHubOptional(), []);
+  assert.deepEqual(fine.uses(), [DAILY_COPY]);
+  // The catalogue copy is stored; asking for the short life stores nothing, so nothing is left
+  // to be written (and waited for) after the page has gone out.
+  assert.deepEqual(fine.writes(), ["pmwiki-hub-catalog-v1|model-pages"]);
+  assert.deepEqual(late.writes(), []);
+  assert.deepEqual(down.writes(), []);
+  // Still nothing the second and third time the same server builds a page without the blocks.
+  assert.equal(await down.loadHubOptional(), null);
+  assert.equal(await down.loadHubOptional(), null);
+  assert.deepEqual(down.uses(), [DAILY_COPY, REBUILD_SOON, DAILY_COPY, REBUILD_SOON, DAILY_COPY, REBUILD_SOON]);
+  assert.deepEqual(down.writes(), []);
+  // Hub pages never ask for the short life: a failed read there throws and the last good page stays.
+  const hub = mountHubSource(async () => { throw new Error("down"); });
+  await assert.rejects(() => hub.loadHub(), /down/);
+  assert.deepEqual(hub.uses(), [HOURLY_COPY]);
+});
+
+test("page life: asking for the short life never holds or breaks the model page", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const MARK = "pmwiki-hub-optional-retry-v2";
+  // The stored marker cannot be looked up (the cache layer hangs): the life is registered first,
+  // and the call returns a quarter of a second after the budget instead of never.
+  const stuck = mountHubSource(() => new Promise(() => {}), { hangingKey: MARK });
+  let settled = "pending";
+  stuck.loadHubOptional().then((value) => { settled = value; });
+  await settle();
+  t.mock.timers.tick(2500);
+  await settle();
+  assert.deepEqual(stuck.uses(), [DAILY_COPY, REBUILD_SOON], "the life is registered before the lookup");
+  assert.equal(settled, "pending", "waiting for the marker, but not for long");
+  t.mock.timers.tick(249);
+  await settle();
+  assert.equal(settled, "pending");
+  t.mock.timers.tick(1);
+  await settle();
+  assert.equal(settled, null, "returned 250 ms after the budget");
+  // Rows that arrive after the budget, while the short life is being asked for, are not returned:
+  // the page has already been given its short life and goes out without the blocks.
+  let release;
+  const tardy = mountHubSource(() => new Promise((resolve) => { release = resolve; }), { hangingKey: MARK });
+  let got = "pending";
+  tardy.loadHubOptional().then((value) => { got = value; });
+  await settle();
+  t.mock.timers.tick(2500);
+  await settle();
+  release([{ slug: "late" }]);
+  await settle();
+  assert.equal(got, "pending", "late rows do not end the wait early");
+  t.mock.timers.tick(250);
+  await settle();
+  assert.equal(got, null);
+  assert.deepEqual(tardy.uses(), [DAILY_COPY, REBUILD_SOON]);
+  // The lookup fails after the life was registered: no throw, the short life stands.
+  const lookupDown = mountHubSource(async () => { throw new Error("down"); }, { failingKey: MARK });
+  assert.equal(await lookupDown.loadHubOptional(), null);
+  assert.deepEqual(lookupDown.uses(), [DAILY_COPY, REBUILD_SOON]);
+  // The marker fails before anything is registered: still no throw (the page then keeps its usual life).
+  const keyDown = mountHubSource(async () => { throw new Error("down"); }, { failingKey: MARK, failAt: "key" });
+  assert.equal(await keyDown.loadHubOptional(), null);
+  assert.deepEqual(keyDown.uses(), [DAILY_COPY]);
+});
+
+test("optional hub read: no timer is left running, whichever way it ends", async () => {
+  const realSet = globalThis.setTimeout;
+  const realClear = globalThis.clearTimeout;
+  const live = new Set();
+  globalThis.setTimeout = (fn, ms, ...rest) => {
+    const id = realSet(() => { live.delete(id); fn(...rest); }, ms);
+    live.add(id);
+    return id;
+  };
+  globalThis.clearTimeout = (id) => { live.delete(id); return realClear(id); };
+  try {
+    // Rows in time: the budget timer is cleared.
+    assert.deepEqual(await mountHubSource(async () => [{ slug: "a" }]).loadHubOptional(), [{ slug: "a" }]);
+    assert.equal(live.size, 0, "after a read that answered");
+    // The read fails: the budget timer and the marker's wait are both cleared.
+    assert.equal(await mountHubSource(async () => { throw new Error("down"); }).loadHubOptional(), null);
+    assert.equal(live.size, 0, "after a failed read");
+    // The budget runs out (5 ms here): its timer has fired, the marker's wait is cleared.
+    assert.equal(await mountHubSource(() => new Promise(() => {})).loadHubOptional(5), null);
+    assert.equal(live.size, 0, "after the budget ran out");
+  } finally {
+    globalThis.setTimeout = realSet;
+    globalThis.clearTimeout = realClear;
+  }
 });
 
 // ---- home grid, run for real (small hook runtime, fetch replaced) ----
