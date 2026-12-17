@@ -77,7 +77,10 @@ test("index pages inherit index,follow (only an empty category is noindex) and r
 
 test("KO pages show the KO H1 text, EN pages the EN H1 text", () => {
   for (const rel of [PAGES.koAll, PAGES.koCat]) {
-    assert.match(code(rel), /groupModelIndex\(rows, \(row\) => indexLinkText\(row, displayModelName\(row, "ko"\)\)\)/, rel);
+    // Rows pass through mergeBrandSpellings first (one heading per brand); it changes the brand
+    // heading only, never the link text (tests/p11-hubs/hub-catalog.test.mjs holds that).
+    assert.match(code(rel), /groupModelIndex\(merged\.rows, \(row\) => indexLinkText\(row, displayModelName\(row, "ko"\)\)\)/, rel);
+    assert.match(code(rel), /const merged = mergeBrandSpellings\(rows(, hub)?\);/, rel);
   }
   for (const rel of [PAGES.enAll, PAGES.enCat]) {
     const src = code(rel);

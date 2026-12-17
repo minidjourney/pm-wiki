@@ -70,6 +70,13 @@ const organizationJsonLd = {
       alternateName: "Pumo Wiki",
       url: SITE_URL,
       description: siteDescription,
+      // Tells this site apart from the unrelated wiki software of a similar name.
+      disambiguatingDescription:
+        "전동킥보드·전기자전거·전동스쿠터·전동 외발휠의 중고 시세와 스펙을 정리한 한국어 참고 사이트. 위키 소프트웨어 PmWiki와는 관계가 없다.",
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png`, width: 512, height: 512 },
+      // How the data is gathered and how the price bands are estimated.
+      publishingPrinciples: `${SITE_URL}/about`,
+      knowsAbout: ["전동킥보드", "전기자전거", "전동스쿠터", "전동 외발휠", "퍼스널 모빌리티 중고 시세"],
     },
     {
       "@type": "WebSite",
@@ -77,6 +84,7 @@ const organizationJsonLd = {
       url: SITE_URL,
       name: "퍼모위키",
       alternateName: "Pumo Wiki",
+      description: siteDescription,
       // One site in two languages (KO pages and /en pages share this node by @id).
       inLanguage: ["ko-KR", "en-US"],
       publisher: { "@id": `${SITE_URL}/#organization` },

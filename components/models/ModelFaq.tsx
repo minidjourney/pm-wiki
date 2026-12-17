@@ -1,40 +1,37 @@
 import type { FaqItem } from "@/lib/seo";
 
+/**
+ * Questions and answers as visible text: each question is a heading with its answer right below,
+ * so a reader (or an answer engine) gets the answer without opening anything. The same list feeds
+ * the FAQPage structured data, so the two always say the same thing.
+ */
 export function ModelFaq({
   items,
   title = "자주 묻는 질문",
+  id = "faq",
 }: {
   items: FaqItem[];
   title?: string;
+  /** Anchor of the section (in-page table of contents). */
+  id?: string;
 }) {
   if (!items.length) return null;
 
   return (
     <section
-      className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"
-      aria-labelledby="model-faq-heading"
+      id={id}
+      className="scroll-mt-20 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      aria-labelledby={`${id}-heading`}
     >
-      <h2 id="model-faq-heading" className="mb-3 text-base font-semibold text-foreground">
+      <h2 id={`${id}-heading`} className="mb-3 text-base font-semibold text-foreground">
         {title}
       </h2>
-      <div className="space-y-2">
+      <div className="divide-y divide-slate-100 dark:divide-slate-800">
         {items.map((item) => (
-          <details
-            key={item.question}
-            className="group rounded-xl border border-slate-100 bg-slate-50/60 open:bg-white"
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center px-3.5 py-2 text-sm font-semibold text-foreground marker:content-none [&::-webkit-details-marker]:hidden">
-              <span className="flex w-full items-start justify-between gap-3">
-                <span className="pt-0.5">{item.question}</span>
-                <span className="shrink-0 text-base leading-none text-muted-foreground transition group-open:rotate-180">
-                  ▾
-                </span>
-              </span>
-            </summary>
-            <p className="px-3.5 pb-3.5 text-sm leading-relaxed text-muted-foreground">
-              {item.answer}
-            </p>
-          </details>
+          <div key={item.question} className="py-3 first:pt-0 last:pb-0">
+            <h3 className="text-sm font-semibold leading-snug text-foreground">{item.question}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
+          </div>
         ))}
       </div>
     </section>

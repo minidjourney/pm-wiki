@@ -6,9 +6,9 @@ import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600;
 
-const TITLE = "구매 가이드";
+const TITLE = "전동킥보드·전기자전거 구매 가이드";
 const DESCRIPTION =
-  "중고·신품 퍼스널 모빌리티 고르는 법, 체크리스트, 카테고리별 가이드";
+  "중고 전동킥보드 살 때 체크리스트, 구매 전 모델 비교하는 법 등 퍼스널 모빌리티를 고르고 중고로 살 때 확인할 것을 정리한 가이드 모음입니다.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -36,10 +36,11 @@ export default function GuidesIndexPage() {
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 py-12">
       <h1 className="text-3xl font-bold tracking-tight text-foreground">
-        구매 가이드
+        전동킥보드·전기자전거 구매 가이드
       </h1>
       <p className="mt-3 text-muted-foreground">
-        템플릿 스펙만으로 끝나지 않는, 편집자가 쓴 구매·중고 가이드입니다.
+        퍼스널 모빌리티를 고르고 중고로 살 때 확인할 것을 순서대로 정리한 가이드입니다. 모델별 시세와 스펙은{" "}
+        <a className="py-1 font-medium text-foreground underline" href="/models">전체 모델 목록</a>에서 볼 수 있습니다.
       </p>
       <ul className="mt-10 space-y-4">
         {guides.map((g) => (

@@ -11,10 +11,13 @@ export function JsonLd({
   model,
   faqs,
   locale = "ko",
+  brandCrumb = null,
 }: {
   model: any;
   faqs: FaqItem[];
   locale?: "ko" | "en";
+  /** Brand level of the visible breadcrumb (Korean page: its brand hub). Same label and path as on screen. */
+  brandCrumb?: { label: string; path: string } | null;
 }) {
   const isEn = locale === "en";
   // Same encoded URL as the page canonical (slugs may contain spaces).
@@ -27,11 +30,12 @@ export function JsonLd({
   const mfr = isEn ? displayManufacturer(model.manufacturer, "en") || String(model.manufacturer ?? "") : model.manufacturer;
   // Same brand-once name as the page title (e.g. "킹송" + "킹송 S16 Pro …" → "킹송 S16 Pro …", not "킹송 킹송 …").
   const modelTitle = modelVariantTitle(model, isEn ? "en" : "ko");
-  // Same levels as the visible breadcrumb: home → category page → this model.
+  // Same levels as the visible breadcrumb: home → category page → (brand page) → this model.
   const crumb = categoryCrumb(model.category, isEn ? "en" : "ko");
   const crumbs: Array<{ name: string; item: string }> = [
     { name: isEn ? "Home" : "홈", item: homeUrl },
     ...(crumb ? [{ name: crumb.label, item: absoluteUrl(crumb.path) }] : []),
+    ...(brandCrumb ? [{ name: brandCrumb.label, item: absoluteUrl(brandCrumb.path) }] : []),
     { name: isEn ? displayModelNameWithoutBrand(model,"en") : displayModelName(model,"ko"), item: pageUrl },
   ];
 
@@ -43,8 +47,10 @@ export function JsonLd({
       "@id": webpageId,
       url: pageUrl,
       name: modelSearchTitle(model, isEn ? "en" : "ko"),
+      datePublished: modelModified(model.created_at),
       dateModified: modelModified(model.updated_at),
       isPartOf: { "@id": websiteId },
+      publisher: { "@id": `${SITE_URL}/#organization` },
       about: { "@id": productId },
       inLanguage: isEn ? "en-US" : "ko-KR",
     },
@@ -68,7 +74,8 @@ export function JsonLd({
         "@type": "Brand",
         name: mfr,
       },
-      category: model.category,
+      // The kind as the page names it ("전동킥보드" / "E-Kickboard"), not the internal key.
+      category: crumb?.label ?? model.category,
       additionalProperty: modelSpecs(model, isEn ? "en" : "ko").map(spec=>({"@type":"PropertyValue",name:spec.label,value:spec.value})),
       // No `offers`: Pumo Wiki does not sell these items. The used price band is a reference
       // estimate shown in the page text, not an offer (seller/availability would be untrue).

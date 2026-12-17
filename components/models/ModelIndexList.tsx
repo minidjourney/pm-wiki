@@ -7,15 +7,28 @@ import { modelPath } from "@/lib/locale-routing";
  * model pages as they scroll into view (each prefetch is a request that can
  * also regenerate a model page).
  */
+/** Own keys only (a brand or slug such as "constructor" must not hit Object.prototype). */
+function own(table: Record<string, string> | undefined, key: string): string | undefined {
+  return table && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+}
+const brandHref = (links: Record<string, string> | undefined, brand: string) => own(links, brand.normalize("NFC").trim().toLowerCase());
+const hint = (hints: Record<string, string> | undefined, slug: string) => own(hints, slug);
+
 export function ModelIndexList({
   groups,
   locale,
   categoryHeadings = true,
+  brandLinks,
+  hints,
 }: {
   groups: ModelIndexGroup[];
   locale: IndexLocale;
   /** false on a single-category page: the h1 already names the category, brands become h2. */
   categoryHeadings?: boolean;
+  /** Brand heading (lower-cased) → brand page path. A heading without an entry stays plain text. */
+  brandLinks?: Record<string, string>;
+  /** Model slug → short text shown after its link (the used reference band on category pages). */
+  hints?: Record<string, string>;
 }) {
   const nf = locale === "en" ? "en-US" : "ko-KR";
   const prefix = locale === "en" ? "/en" : "";
@@ -45,7 +58,15 @@ export function ModelIndexList({
           )}
           {group.brands.map((brand) => (
             <div key={brand.brand} className="mt-4">
-              <BrandHeading className="text-sm font-semibold text-foreground">{brand.brand}</BrandHeading>
+              <BrandHeading className="text-sm font-semibold text-foreground">
+                {brandHref(brandLinks, brand.brand) ? (
+                  <a href={brandHref(brandLinks, brand.brand)} className="inline-flex min-h-8 min-w-6 items-center hover:underline">
+                    {brand.brand}
+                  </a>
+                ) : (
+                  brand.brand
+                )}
+              </BrandHeading>
               <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {brand.models.map((model) => (
                   <li key={model.slug}>
@@ -55,6 +76,9 @@ export function ModelIndexList({
                     >
                       {model.name}
                     </a>
+                    {hint(hints, model.slug) && (
+                      <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{hint(hints, model.slug)}</span>
+                    )}
                   </li>
                 ))}
               </ul>

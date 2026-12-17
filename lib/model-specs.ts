@@ -1,4 +1,4 @@
-import { positiveNumber } from "@/lib/seo";
+import { formatKrw, positiveNumber, validPriceBand } from "@/lib/seo";
 import { pickLocalizedText } from "@/lib/locale";
 
 // The visible cards and structured properties use the same values and labels.
@@ -29,4 +29,37 @@ export function modelSpecs(model: Record<string,any>, locale:"ko"|"en") {
     add(key,en?english:ko,pickLocalizedText(en?text(model[key+"_en"]):null,text(model[key])));
   }
   return result;
+}
+
+/**
+ * "At a glance" rows of the Korean model page: kind, brand, year, prices and the four figures
+ * people compare first. Spec values come from modelSpecs above, prices from the same validity rules
+ * as the price block, so this table can never disagree with the sections below it. A row is
+ * present only when its value is.
+ */
+export type KeyFact = { key: string; label: string; value: string; href?: string };
+
+export function modelKeyFacts(
+  model: Record<string, any>,
+  links: { category?: { label: string; path: string } | null; brand?: { label: string; path: string } | null } = {}
+): KeyFact[] {
+  const specs = new Map(modelSpecs(model, "ko").map((spec) => [spec.key, spec.value]));
+  const rows: KeyFact[] = [];
+  const add = (key: string, label: string, value: string | null | undefined, href?: string) => {
+    if (value) rows.push(href ? { key, label, value, href } : { key, label, value });
+  };
+  add("category", "종류", links.category?.label, links.category?.path);
+  add("brand", "브랜드", links.brand?.label, links.brand?.path);
+  add("release_year", "출시 연도", specs.get("release_year"));
+  const band = validPriceBand(model.used_price_min, model.used_price_max);
+  add("used_price", "중고 시세 참고 범위", band ? `${formatKrw(band[0])}~${formatKrw(band[1])}` : null);
+  add("original_price", "신품가", formatKrw(model.original_price));
+  add("range_official", "공식 주행거리", specs.get("range_official"));
+  add("weight", "무게", specs.get("weight"));
+  add("max_speed", "최고 속도", specs.get("max_speed"));
+  const pack = specs.get("battery_detail");
+  const wh = specs.get("battery_wh");
+  add("battery", "배터리", pack && wh ? `${pack} (${wh})` : pack ?? wh);
+  if (model.is_discontinued === true) add("discontinued", "판매 상태", "단종");
+  return rows;
 }

@@ -1,36 +1,19 @@
-import { modelSpecs } from "@/lib/model-specs";
+import { modelKeyFacts, modelSpecs } from "@/lib/model-specs";
 import { ModelInformationNote } from "@/components/models/ModelInformationNote";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/url";
-import type { ReactElement } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient as createStaticClient } from "@supabase/supabase-js";
 import {
-  Battery,
-  Gauge,
-  Weight,
-  Wrench,
-  CircleAlert,
   ListChecks,
   DollarSign,
-  Zap,
   Plug,
-  Bluetooth,
-  ShieldAlert,
   ThumbsUp,
   ThumbsDown,
   AlertTriangle,
   Sparkles,
-  Clock,
-  User,
   Smartphone,
-  Activity,
-  Timer,
-  CircleDashed,
-  Octagon,
-  Ruler,
-  Calendar,
 } from "lucide-react";
 import { PriceChart } from "@/components/models/PriceChart";
 import { UsedMarketSearch } from "@/components/models/UsedMarketSearch";
@@ -38,6 +21,7 @@ import { ChecklistAccordion } from "@/components/models/ChecklistAccordion";
 import { JsonLd } from "@/components/models/JsonLd";
 import { ModelFaq } from "@/components/models/ModelFaq";
 import { SimilarModelsRail } from "@/components/models/SimilarModelsRail";
+import { KeyFactsTable, PeerComparisonTable, SameBrandLinks, SectionNav, SpecTable } from "@/components/models/ModelBlocks";
 import { loadRelatedModels } from "@/lib/model-recommendations";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { CoupangPartnersSlot } from "@/components/ads/CoupangPartnersSlot";
@@ -55,6 +39,9 @@ import { SITE_URL, DEFAULT_OG_IMAGE } from "@/lib/site";
 import { displayModelName, hreflangLanguages, shouldShowSubModel } from "@/lib/locale";
 import { categoryCrumb } from "@/lib/model-breadcrumb";
 import { decodeSlugParam, modelPath } from "@/lib/locale-routing";
+import { brandKey, brandPath } from "@/lib/brand";
+import { buildBrandHubs, categoryStats, peerComparison, sameBrandModels } from "@/lib/hub-catalog";
+import { loadHubOptional } from "@/lib/hub-source";
 
 // Model facts change at most daily; a longer window keeps crawler visits from rebuilding pages.
 export const revalidate = 86400;
@@ -112,6 +99,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+const CARD = "scroll-mt-20 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm";
+
 export default async function ModelPage({ params }: Props) {
   const { slug: rawSlug } = await params;
   const slug = decodeSlugParam(rawSlug);
@@ -126,7 +115,11 @@ export default async function ModelPage({ params }: Props) {
   if (error) throw new Error(`[model page] query failed: ${error.message}`);
   if (!model) notFound();
 
+  // Both are optional extras with their own time budget: the model's own facts never wait on them.
+  // The hub read starts first so the two run side by side.
+  const hubPending = loadHubOptional();
   const similarModels = await loadRelatedModels(supabase, model, "ko");
+  const hubRows = await hubPending;
 
   const faqs = buildModelFaqs(model);
   const answerCapsule = buildAnswerCapsule(model);
@@ -137,17 +130,45 @@ export default async function ModelPage({ params }: Props) {
   const checklist = (Array.isArray(model.used_checklist) ? model.used_checklist : []) as any[];
   const pros = (Array.isArray(model.pros) ? model.pros : []) as string[];
   const cons = (Array.isArray(model.cons) ? model.cons : []) as string[];
+  const specs = modelSpecs(model, "ko");
 
-  const icons: Record<string,ReactElement> = {release_year:<Calendar className="size-3.5" />,max_speed:<Timer className="size-3.5" />,range_official:<Gauge className="size-3.5" />,motor_power_rated:<Activity className="size-3.5" />,motor_power_peak:<Zap className="size-3.5" />,battery_wh:<Battery className="size-3.5" />,battery_detail:<Plug className="size-3.5" />,charge_time:<Clock className="size-3.5" />,max_load:<User className="size-3.5" />,weight:<Weight className="size-3.5" />,tire_size:<CircleDashed className="size-3.5" />,brake_type:<Octagon className="size-3.5" />,suspension_type:<Wrench className="size-3.5" />,dimensions:<Ruler className="size-3.5" />};
-  const specCards = modelSpecs(model, "ko").map(spec=>({...spec,icon:icons[spec.key]}));
+  // Brand page link (shown above the title, in the breadcrumb and in the summary table). The hub
+  // label needs the shared list; without it the stored manufacturer name is shown instead.
+  const hubs = hubRows ? buildBrandHubs(hubRows) : [];
+  const key = brandKey(model.manufacturer, model.category);
+  const sameBrand = hubRows ? sameBrandModels(model, hubs) : null;
+  const brandLabel = (key && hubs.find((h) => h.key === key)?.label) || (typeof model.manufacturer === "string" ? model.manufacturer.trim() : "");
+  const brandCrumb = key && brandLabel ? { label: brandLabel, path: brandPath(key) } : null;
+  const stats = hubRows && crumb ? categoryStats(hubRows, String(model.category).trim().toLowerCase()) : null;
+  const peers = stats ? peerComparison(model, stats) : [];
+  const keyFacts = modelKeyFacts(model, { category: crumb, brand: brandCrumb });
+  const hasTips = Boolean(model.charger_spec || model.app_integration_available != null || model.battery_check_method);
+
+  const sections = [
+    { id: "summary", label: "요약", show: keyFacts.length > 0 },
+    { id: "price", label: "중고 시세", show: true },
+    { id: "specs", label: "스펙", show: specs.length > 0 },
+    { id: "pros-cons", label: "장단점", show: pros.length > 0 || cons.length > 0 },
+    { id: "issues", label: "고질병", show: defects.length > 0 },
+    { id: "checklist", label: "체크리스트", show: checklist.length > 0 },
+    { id: "compare", label: "비교", show: peers.length > 0 && stats !== null },
+    { id: "faq", label: "자주 묻는 질문", show: faqs.length > 0 },
+    { id: "brand-models", label: "같은 브랜드", show: Boolean(sameBrand?.models.length) },
+  ].filter((section) => section.show);
 
   return (
     <>
-      <JsonLd model={model} faqs={faqs} />
+      <JsonLd model={model} faqs={faqs} brandCrumb={brandCrumb} />
       <main className="min-h-screen bg-slate-50/80 pb-12">
-        <CoupangRails seed={slug} contentMaxClassName="max-w-2xl">
+        <CoupangRails seed={slug} contentMaxClassName="max-w-3xl">
         <section className="border-b border-slate-100 bg-white px-4 pt-5 pb-5">
-          <p className="text-sm font-medium text-muted-foreground">{model.manufacturer}</p>
+          <p className="text-sm font-medium text-muted-foreground">
+            {brandCrumb ? (
+              <a href={brandCrumb.path} className="py-1 hover:text-foreground hover:underline">{model.manufacturer}</a>
+            ) : (
+              model.manufacturer
+            )}
+          </p>
           <h1 className="mt-0.5 text-[1.65rem] font-bold leading-tight tracking-tight text-foreground md:text-3xl">
             {displayName}
             {shouldShowSubModel(displayName, model.sub_model, [model.model_name_en]) && (
@@ -173,6 +194,16 @@ export default async function ModelPage({ params }: Props) {
                   <li>
                     <a href={crumb.path} className="hover:text-foreground">
                       {crumb.label}
+                    </a>
+                  </li>
+                  <li aria-hidden="true">/</li>
+                </>
+              )}
+              {brandCrumb && (
+                <>
+                  <li>
+                    <a href={brandCrumb.path} className="hover:text-foreground">
+                      {brandCrumb.label}
                     </a>
                   </li>
                   <li aria-hidden="true">/</li>
@@ -219,10 +250,14 @@ export default async function ModelPage({ params }: Props) {
         )}
 
         <div className="space-y-6 px-4 pt-6">
-          <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <SectionNav items={sections} />
+
+          <KeyFactsTable name={displayName} facts={keyFacts} />
+
+          <section id="price" className={CARD}>
             <div className="mb-3 flex items-center gap-2">
               <DollarSign className="size-4 text-muted-foreground" />
-              <h2 className="text-base font-semibold text-foreground">시세 분석</h2>
+              <h2 className="text-base font-semibold text-foreground">{displayName} 중고 시세</h2>
             </div>
             <PriceChart originalPrice={model.original_price} usedPriceMin={model.used_price_min} usedPriceMax={model.used_price_max} />
             {isCoupangPartnersEnabled() ? (
@@ -236,23 +271,15 @@ export default async function ModelPage({ params }: Props) {
 
           <UsedMarketSearch modelName={model.model_name} />
 
-          <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-            <h2 className="mb-4 text-base font-semibold text-foreground">핵심 스펙</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {specCards.map((s) => (
-                <div key={s.label} className="flex flex-col gap-1 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    {s.icon}
-                    <span className="text-xs font-medium">{s.label}</span>
-                  </div>
-                  <span className="text-lg font-bold tabular-nums text-foreground">{s.value}</span>
-                </div>
-              ))}
-            </div>
-          </section>
+          {specs.length > 0 && (
+            <section id="specs" className={CARD}>
+              <h2 className="mb-2 text-base font-semibold text-foreground">{displayName} 스펙</h2>
+              <SpecTable name={displayName} specs={specs} />
+            </section>
+          )}
 
-          {(model.charger_spec || model.app_integration_available != null || model.battery_check_method) && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          {hasTips && (
+            <section className={CARD}>
               <div className="mb-4 flex items-center gap-2">
                 <Plug className="size-4 text-muted-foreground" />
                 <h2 className="text-base font-semibold text-foreground">기기 사용 및 관리 팁</h2>
@@ -283,18 +310,18 @@ export default async function ModelPage({ params }: Props) {
           )}
 
           {(pros.length > 0 || cons.length > 0) && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-              <h2 className="text-base font-semibold text-foreground mb-4">장점 · 단점</h2>
+            <section id="pros-cons" className={CARD}>
+              <h2 className="text-base font-semibold text-foreground mb-4">장점과 단점</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 {pros.length > 0 && (
                   <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
-                    <div className="mb-2 flex items-center gap-2"><ThumbsUp className="size-4 text-emerald-600" /><span className="text-sm font-semibold">장점</span></div>
+                    <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><ThumbsUp className="size-4 text-emerald-600" />장점</h3>
                     <ul className="space-y-1.5 text-sm text-emerald-800">{pros.map((p: string, i: number) => <li key={i}>· {p}</li>)}</ul>
                   </div>
                 )}
                 {cons.length > 0 && (
                   <div className="rounded-xl border border-red-100 bg-red-50/60 p-4">
-                    <div className="mb-2 flex items-center gap-2"><ThumbsDown className="size-4 text-red-600" /><span className="text-sm font-semibold">단점</span></div>
+                    <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><ThumbsDown className="size-4 text-red-600" />단점</h3>
                     <ul className="space-y-1.5 text-sm text-red-800">{cons.map((c: string, i: number) => <li key={i}>· {c}</li>)}</ul>
                   </div>
                 )}
@@ -303,8 +330,8 @@ export default async function ModelPage({ params }: Props) {
           )}
 
           {defects.length > 0 ? (
-            <section className="rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
-              <div className="mb-4 flex items-center gap-2"><AlertTriangle className="size-4 text-red-600" /><h2 className="text-base font-semibold text-foreground">고질병 · 주의사항</h2></div>
+            <section id="issues" className="scroll-mt-20 rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
+              <div className="mb-4 flex items-center gap-2"><AlertTriangle className="size-4 text-red-600" /><h2 className="text-base font-semibold text-foreground">{displayName} 고질병·주의사항</h2></div>
               <ul className="space-y-3">
                 {defects.map((defectText: string, i: number) => {
                   return (
@@ -321,15 +348,18 @@ export default async function ModelPage({ params }: Props) {
           ) : (<p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-muted-foreground dark:bg-slate-900">고질병 자료 미확인. 문제가 없다는 뜻은 아닙니다.</p>)}
 
           {checklist.length > 0 && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-              <div className="mb-4 flex items-center gap-2"><ListChecks className="size-4 text-muted-foreground" /><h2 className="text-base font-semibold text-foreground">현장 직거래 체크리스트</h2></div>
+            <section id="checklist" className={CARD}>
+              <div className="mb-2 flex items-center gap-2"><ListChecks className="size-4 text-muted-foreground" /><h2 className="text-base font-semibold text-foreground">중고 직거래 체크리스트</h2></div>
               <ChecklistAccordion items={checklist} />
             </section>
           )}
 
+          {stats && <PeerComparisonTable name={displayName} stats={stats} rows={peers} />}
+
           <AdSlot slot="model-bottom" className="min-h-[90px] w-full overflow-hidden rounded-xl" />
 
           <ModelFaq items={faqs} />
+          {sameBrand && <SameBrandLinks hub={sameBrand.hub} models={sameBrand.models} />}
           <SimilarModelsRail models={similarModels} locale="ko" />
           {/* Bottom Coupang — after Related; mobile + desktop (no forced rails on mobile) */}
           <CoupangPartnersSlot seed={slug} placement="bottom" />

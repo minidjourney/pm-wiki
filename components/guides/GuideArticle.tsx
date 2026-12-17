@@ -92,11 +92,24 @@ export async function GuideArticle({ guide, locale }: Props) {
           className="px-2 sm:px-0"
         >
           <div className="px-4">
-            <p className="mb-4 text-sm text-muted-foreground">
-              <Link href={guidesIndexPath(locale)} className="hover:text-primary">
-                {ctaGuides}
-              </Link>
-            </p>
+            {/* Same three levels and names as the BreadcrumbList in GuideJsonLd. */}
+            <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted-foreground">
+              <ol className="flex flex-wrap items-center gap-1">
+                <li>
+                  <Link href={lang === "en" ? "/en" : "/"} prefetch={false} className="hover:text-primary">
+                    {lang === "en" ? "Home" : "홈"}
+                  </Link>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li>
+                  <Link href={guidesIndexPath(locale)} className="hover:text-primary">
+                    {lang === "en" ? "Guides" : "가이드"}
+                  </Link>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li className="text-foreground">{title}</li>
+              </ol>
+            </nav>
 
             <article>
               <header>

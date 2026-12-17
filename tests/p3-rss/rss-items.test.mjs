@@ -127,18 +127,25 @@ test("모델명·설명의 특수문자가 XML 로 파싱되고 원래 글자로
   assert.equal(feed.items[0].link, "https://www.pmwiki.kr/models/a%26b");
 });
 
-test("설명이 160자에서 잘려 대리쌍이 깨져도 피드는 파싱된다", async () => {
+// The description used to be cut at 160 characters wherever that fell, which could leave half of
+// an emoji (a lone surrogate) at the end. It is now built from whole facts and cut only between
+// words, so that input no longer exists; the rule is pinned here together with the feed.
+test("설명은 글자 중간에서 끊기지 않고(대리쌍 반쪽 없음) 피드는 파싱된다", async () => {
   const { buildRssFeedXml } = await items();
   const { buildModelDescription } = await seo();
-  let broken = null;
-  for (let pad = 0; pad < 6 && !broken; pad += 1) {
-    const m = { ...MODEL, one_line_summary: `${"가".repeat(pad)}${"🛴".repeat(120)}` };
-    const d = buildModelDescription(m);
-    if (d.length === 160 && /[\uD800-\uDBFF]$/.test(d)) broken = m;
+  const inputs = [];
+  for (let pad = 0; pad < 6; pad += 1) {
+    inputs.push({ ...MODEL, one_line_summary: `${"가".repeat(pad)}${"🛴".repeat(120)}` });
+    inputs.push({ ...MODEL, one_line_summary: `${"가".repeat(pad)} ${"🛴 ".repeat(120)}` });
+    inputs.push({ ...MODEL, model_name: `${"가".repeat(pad)}${"🛴".repeat(120)}` });
   }
-  assert.ok(broken, "160자 경계에서 대리쌍이 잘리는 입력을 찾아야 한다(시험 입력 확인)");
-  const feed = parseFeed(buildRssFeedXml([broken], [], NOW));
-  assert.equal(feed.items.length, 1);
+  for (const m of inputs) {
+    const d = buildModelDescription(m);
+    assert.ok(d.length > 0 && d.length <= 160, String(d.length));
+    assert.doesNotMatch(d, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/, "no half character");
+    const feed = parseFeed(buildRssFeedXml([m], [], NOW));
+    assert.equal(feed.items.length, 1);
+  }
 });
 
 const SNAP = process.env.P3_SNAPSHOT_DIR;

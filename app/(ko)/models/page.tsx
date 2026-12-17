@@ -4,6 +4,7 @@ import { displayModelName, hreflangLanguages } from "@/lib/locale";
 import { groupModelIndex, indexLinkText } from "@/lib/model-index";
 import { loadModelIndex } from "@/lib/model-index-source";
 import { ModelIndexList } from "@/components/models/ModelIndexList";
+import { mergeBrandSpellings } from "@/lib/hub-catalog";
 
 // Rebuild hourly like the sitemap. A failed read throws, so ISR keeps serving
 // the last good page instead of caching a partial list.
@@ -33,7 +34,9 @@ export const metadata: Metadata = {
 
 export default async function ModelIndexPage() {
   const rows = await loadModelIndex();
-  const groups = groupModelIndex(rows, (row) => indexLinkText(row, displayModelName(row, "ko")));
+  // One heading per brand however it is spelled ("카보" + "Kaabo"), each linked to its brand page.
+  const merged = mergeBrandSpellings(rows);
+  const groups = groupModelIndex(merged.rows, (row) => indexLinkText(row, displayModelName(row, "ko")));
 
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 pb-12 pt-6">
@@ -62,7 +65,12 @@ export default async function ModelIndexPage() {
           </a>
         ))}
       </nav>
-      <ModelIndexList groups={groups} locale="ko" />
+      <p className="mt-3 text-sm">
+        <a href="/brands" className="inline-flex min-h-8 items-center font-medium text-blue-700 hover:underline dark:text-blue-400">
+          브랜드별로 보기 →
+        </a>
+      </p>
+      <ModelIndexList groups={groups} locale="ko" brandLinks={merged.links} />
     </main>
   );
 }

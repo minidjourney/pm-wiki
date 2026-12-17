@@ -41,6 +41,15 @@ export function SiteFooter() {
               {CATEGORY_LABELS[locale][category] ?? category}
             </Link>
           ))}
+          {/* Brand pages exist in Korean only. */}
+          {locale === "ko" && (
+            <Link href="/brands" prefetch={false} className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground">
+              브랜드별 모델
+            </Link>
+          )}
+          <Link href={`${indexPrefix}/guides`} prefetch={false} className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground">
+            {locale === "en" ? "Buying guides" : "구매 가이드"}
+          </Link>
         </nav>
       )}
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">

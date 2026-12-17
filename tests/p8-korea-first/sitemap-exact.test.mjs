@@ -22,7 +22,7 @@ const { listGuides } = await import(srcUrl("lib/guides.ts"));
 const { MODEL_CATEGORIES } = await import(srcUrl("lib/model-index.ts"));
 const { isEnglishPath, isBlogPath } = await import(srcUrl("lib/search-scope.ts"));
 
-test("the sitemap is exactly the Korean set: static pages, categories, guides and every model", async () => {
+test("the sitemap is exactly the Korean set: static pages, brand list, categories, guides and every model", async () => {
   const entries = await sitemap();
   const urls = entries.map((e) => e.url);
   // No /blog: the blog is unlisted (lib/search-scope.ts BLOG_LISTED, owner decision 2026-12-16).
@@ -30,6 +30,7 @@ test("the sitemap is exactly the Korean set: static pages, categories, guides an
     BASE,
     `${BASE}/guides`,
     `${BASE}/models`,
+    `${BASE}/brands`,
     ...MODEL_CATEGORIES.map((c) => `${BASE}/categories/${c}`),
     `${BASE}/privacy`,
     `${BASE}/terms`,

@@ -11,7 +11,8 @@ export const SEARCH_SELECT = `${MODEL_INDEX_SELECT},pm_score,chronic_defects,chr
 export const HOME_SELECT = "id,slug,status,category,manufacturer,model_name,model_name_en,sub_model,original_price,used_price_min,used_price_max,original_price_usd,used_price_min_usd,used_price_max_usd,range_official,weight,motor_power_peak,max_speed,battery_capacity,is_discontinued,release_year,one_line_summary,one_line_summary_en,battery_wh,nominal_voltage,pm_score";
 const SIGNAL_SELECT = "id,model_id,marketplace_score,demand_score,pv_score,ctr_score,as_bonus,review_score";
 
-async function readCatalog<T extends Identified>(client: CatalogClient, table: "pm_models" | "ranking_signals", columns: string, filter: [string,string], allowEmpty = false): Promise<T[]> {
+// Exported for lib/hub-reader.ts (kept out of this file so the browser search bundle stays small).
+export async function readCatalog<T extends Identified>(client: CatalogClient, table: "pm_models" | "ranking_signals", columns: string, filter: [string,string], allowEmpty = false): Promise<T[]> {
   const count = async () => {
     const { count, error } = await client.from(table).select("id", {count:"exact"}).eq(...filter).limit(1);
     if (error || !Number.isSafeInteger(count) || count < 0) throw new Error("Catalogue count unavailable");
@@ -73,10 +74,15 @@ export function selectSearchResults(rows:readonly SearchModel[],query:string,lim
 }
 function numberOrNull(v:unknown):number|null { return typeof v==="number"&&Number.isFinite(v)?v:null; }
 function nullableCompare(a:unknown,b:unknown,desc=false):number {const x=numberOrNull(a),y=numberOrNull(b);return x===null?(y===null?0:1):y===null?-1:desc?y-x:x-y;}
-export async function loadHomeCatalog(client:CatalogClient,locale:"ko"|"en") {
+/** Every published model in the home grid's order (newest year, then lowest used price, then id). */
+export async function loadHomeModels(client:CatalogClient):Promise<PmModel[]> {
   // Read only fields consumed by home cards and the existing ranking formula.
   const models=await readCatalog<PmModel>(client,"pm_models",HOME_SELECT,["status","published"]);
   models.sort((a,b)=>nullableCompare(a.release_year,b.release_year,true)||nullableCompare(a.used_price_min,b.used_price_min)||a.id.localeCompare(b.id));
+  return models;
+}
+export async function loadHomeCatalog(client:CatalogClient,locale:"ko"|"en") {
+  const models=await loadHomeModels(client);
   // Optional ranking inputs must not make the entire catalogue unavailable.
   const signals=await readCatalog<Signal>(client,"ranking_signals",SIGNAL_SELECT,["locale",locale],true).catch(()=>[]);
   return {models,signals};

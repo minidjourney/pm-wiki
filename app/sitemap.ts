@@ -6,6 +6,8 @@ import { SITE_URL } from "@/lib/site";
 import { listPublishedModels, modelSitemapEntries } from "@/lib/published-models";
 import { MODEL_CATEGORIES } from "@/lib/model-index";
 import { inSearchScope } from "@/lib/search-scope";
+import { brandSitemapEntries, buildBrandHubs } from "@/lib/hub-catalog";
+import { loadHubCatalog } from "@/lib/hub-reader";
 
 // Rebuild hourly so newly published models appear without a redeploy. If a
 // rebuild throws, Next keeps serving the last successful sitemap.
@@ -73,6 +75,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.85,
     },
+    // Brand list (Korean only); the brand pages themselves are added below from the catalogue.
+    {
+      url: `${baseUrl}/brands`,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
     ...MODEL_CATEGORIES.flatMap((category) => [
       {
         url: `${baseUrl}/categories/${category}`,
@@ -110,5 +118,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // English URLs are listed above and by modelSitemapEntries, then dropped here while
   // English pages are kept out of search (lib/search-scope.ts). One switch brings them back.
   // The same filter drops /blog while the blog is unlisted (BLOG_LISTED in the same file).
-  return [...staticUrls, ...modelSitemapEntries(baseUrl, models)].filter((entry) => inSearchScope(entry.url));
+  // Brand pages with enough models to be offered for indexing (same rule as the page's own robots
+  // tag). Same complete-or-throw read: a failed read keeps the last good sitemap.
+  const brands = brandSitemapEntries(baseUrl, buildBrandHubs(await loadHubCatalog(getSupabase())));
+  return [...staticUrls, ...brands, ...modelSitemapEntries(baseUrl, models)].filter((entry) => inSearchScope(entry.url));
 }

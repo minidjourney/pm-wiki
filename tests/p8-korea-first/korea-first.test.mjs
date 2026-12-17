@@ -91,7 +91,7 @@ test("the sitemap passes its final list through the search-scope filter", async 
   assert.match(src, /import \{ inSearchScope \} from "@\/lib\/search-scope";/);
   assert.match(
     src,
-    /return \[\.\.\.staticUrls, \.\.\.modelSitemapEntries\(baseUrl, models\)\]\.filter\(\(entry\) => inSearchScope\(entry\.url\)\);/
+    /return \[\.\.\.staticUrls, \.\.\.brands, \.\.\.modelSitemapEntries\(baseUrl, models\)\]\.filter\(\(entry\) => inSearchScope\(entry\.url\)\);/
   );
   // Only one return of entries: nothing leaves the function unfiltered.
   assert.equal((src.match(/\breturn \[/g) || []).length, 1);
@@ -208,6 +208,7 @@ test("the word `robots` appears only where a page is meant to be kept out of sea
     "app/(ko)/blog/page.tsx": 1, // blog list while unlisted
     "app/(ko)/blog/[slug]/page.tsx": 2, // missing post + post while unlisted
     "app/(ko)/categories/[category]/page.tsx": 1, // empty category
+    "app/(ko)/brands/[brand]/page.tsx": 2, // unknown brand + brand below INDEXABLE_BRAND_MIN models
     "app/(ko)/compare/page.tsx": 1, // per-visitor comparison
     // English: the layout, the home (switch-controlled) and the same error/utility cases.
     "app/en/layout.tsx": 1,

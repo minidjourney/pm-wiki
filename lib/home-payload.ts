@@ -53,20 +53,46 @@ export function toModelCard(model: PmModel): ModelCardData {
   };
 }
 
+export type HomeTotals = Record<HomeCategory, number>;
+
+const HOME_CATEGORIES: HomeCategory[] = ["all", "kickboard", "ebike", "scooter", "unicycle"];
+
+/** Cards the home grid shows per filter before "더 보기" (same number as the grid's page size). */
+export const HOME_GRID_PAGE = 24;
+
+/**
+ * What the home page sends for its model grid: the first page of every filter (all + each
+ * category) and the total behind each filter. The rest of the list is fetched from
+ * /catalog.json when a visitor presses "더 보기", so the page itself stays small.
+ * `models` must already be in grid order; the result keeps that order.
+ */
+export function initialGrid(models: readonly PmModel[], pageSize: number = HOME_GRID_PAGE): { cards: ModelCardData[]; totals: HomeTotals } {
+  const totals = { all: models.length, kickboard: 0, ebike: 0, scooter: 0, unicycle: 0 } as HomeTotals;
+  const keep = new Set<number>();
+  models.forEach((model, i) => {
+    if (i < pageSize) keep.add(i);
+    const category = model.category as HomeCategory;
+    if (category !== "all" && Object.prototype.hasOwnProperty.call(totals, category)) {
+      if (totals[category] < pageSize) keep.add(i);
+      totals[category] += 1;
+    }
+  });
+  return { cards: models.filter((_, i) => keep.has(i)).map(toModelCard), totals };
+}
+
 export function buildHomePayload(
   models: PmModel[],
   locale: LocaleCode,
   signalsByModelId: Record<string, RankingSignalScores | null | undefined>
 ) {
   // 기존 정렬 함수·전체 입력·안정 정렬 순서를 그대로 사용한다.
-  const categories: HomeCategory[] = ["all", "kickboard", "ebike", "scooter", "unicycle"];
   const topByCategory = {} as HomeTopByCategory;
-  for (const category of categories) {
+  for (const category of HOME_CATEGORIES) {
     topByCategory[category] = pickTopByCategory(models, category, {
       locale,
       limit: 10,
       signalsByModelId,
     }).map(toModelCard);
   }
-  return { models: models.map(toModelCard), topByCategory };
+  return { grid: initialGrid(models), topByCategory };
 }

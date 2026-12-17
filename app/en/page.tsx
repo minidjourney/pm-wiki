@@ -109,7 +109,7 @@ export default async function EnglishHome() {
       <ModelIndexNav locale="en" className="mx-auto max-w-6xl px-4 pt-6" />
 
       <section className="mx-auto max-w-6xl px-4 py-12">
-        <ModelGrid models={home.models} />
+        <ModelGrid models={home.grid.cards} totals={home.grid.totals} />
       </section>
     </main>
   );

@@ -176,8 +176,11 @@ test("battery card: both values, capacity only, voltage only, neither", async ()
   for (const m of [{}, { nominal_voltage: 0, battery_capacity: 0 }, { nominal_voltage: -36, battery_capacity: "x" }, { nominal_voltage: null, battery_capacity: NaN }]) assert.deepEqual(pick(m, "ko"), []);
   // Nothing is derived: a known Wh does not produce a voltage or a capacity.
   assert.deepEqual(modelSpecs({ battery_wh: 693.7, battery_capacity: 14.7 }, "ko").map((s) => `${s.label} ${s.value}`), ["배터리 전력량 693.7Wh", "배터리 용량 14.7Ah"]);
-  // Both pages keep an icon for the one key.
-  for (const p of ["app/(ko)/models/[slug]/page.tsx", "app/en/models/[slug]/page.tsx"]) assert.match(read(p), /battery_detail:\s*</, p);
+  // The English page keeps an icon for the one key. The Korean page lists every spec row in one
+  // table (no per-key icon map that a new key could fall out of).
+  assert.match(read("app/en/models/[slug]/page.tsx"), /battery_detail:\s*</);
+  assert.match(read("app/(ko)/models/[slug]/page.tsx"), /<SpecTable name=\{displayName\} specs=\{specs\} \/>/);
+  assert.match(read("app/(ko)/models/[slug]/page.tsx"), /const specs = modelSpecs\(model, "ko"\);/);
 });
 
 test("full catalogue: every known capacity or voltage reaches the spec list, in both languages", { skip: !SNAPSHOT }, async () => {
